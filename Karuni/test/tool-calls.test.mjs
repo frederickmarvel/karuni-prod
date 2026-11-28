@@ -35,7 +35,10 @@ test('reported run_command + s fragments become one declared run_commands call',
 test('unrelated indexes are never concatenated and undeclared names are rejected',()=>{
   const state=new ToolCallStreamState(tools,4096);
   state.transform(choice(0,{tool_calls:[{index:0,id:'call_1',type:'function',function:{name:'run_command',arguments:''}}]}));
-  assert.throws(()=>state.transform(choice(0,{tool_calls:[{index:1,id:'call_2',type:'function',function:{name:'s',arguments:'{}'}}]})),/not declared/);
+  assert.throws(
+    ()=>state.transform(choice(0,{tool_calls:[{index:1,id:'call_2',type:'function',function:{name:'s',arguments:'{}'}}]})),
+    error=>error.category==='tool_call_protocol_error'&&/not declared/.test(error.message)
+  );
 });
 
 test('parallel calls, fragmented arguments, multiple choices, and interleaved text remain isolated',()=>{
@@ -60,6 +63,15 @@ test('tool-call IDs stay stable and state is isolated across concurrent requests
   b.transform(choice(0,{tool_calls:[{index:0,id:'b',type:'function',function:{name:'read_files',arguments:'{}'}}]}));
   assert.throws(()=>a.transform(choice(0,{tool_calls:[{index:0,id:'changed',function:{arguments:'{}'}}]})),/ID changed/);
   assert.equal(a.count,1);assert.equal(b.count,1);
+});
+
+test('tool name may arrive before its stable ID and type metadata',()=>{
+  const state=new ToolCallStreamState(tools),out=[];
+  out.push(state.transform(choice(0,{tool_calls:[{index:0,function:{name:'run_commands',arguments:'{"command":"pwd"}'}}]})));
+  assert.equal(out[0].choices[0].delta.tool_calls,undefined);
+  out.push(state.transform(choice(0,{tool_calls:[{index:0,id:'late_id',type:'function'}]})));
+  const [call]=collectCalls(out).values();
+  assert.deepEqual(call,{id:'late_id',type:'function',name:'run_commands',arguments:'{"command":"pwd"}'});
 });
 
 test('request and completed-call validation preserves multi-turn tool IDs',()=>{

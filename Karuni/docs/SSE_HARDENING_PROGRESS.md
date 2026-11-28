@@ -19,3 +19,11 @@
 - Cross-event exact-secret detection is conservative but immediate delivery inherently limits detection of arbitrary provider-like prose split across events. Upstream metadata is never forwarded; configured secrets are not logged.
 - The PostgreSQL financial suite passed against a disposable PostgreSQL 18 container, and the versioned migration applied successfully to a database initialized from the pre-change schema.
 - Public HTTPS health, model catalog, authentication error envelope, master-password/TOTP handoff, deployed source checksum, and database lifecycle columns were verified after deployment.
+
+## 2026-11-28 UTC — Cline tool-call compatibility candidate
+
+- Added declared-tool-aware streamed name reconstruction keyed by choice and tool index, stable call-ID validation, parallel-call isolation, bounded arguments, and fail-closed protocol errors.
+- Preserved tool definitions, tool choice, parallel-tool settings, prior assistant calls, and tool-result IDs for streaming and non-streaming requests.
+- Expanded normalization and secret-guard state to isolate multiple choices.
+- Passed the full 25-test local suite and 25 simultaneous integration streams through Cline's current `ai@7.0.136` plus `@ai-sdk/openai-compatible@3.0.67` transport.
+- No paid upstream call was made, and this candidate was not deployed. See [`KARUNI-BUG-001-CLINE-TOOL-CALLING.md`](./bugfixes/KARUNI-BUG-001-CLINE-TOOL-CALLING.md).

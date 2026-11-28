@@ -2,6 +2,10 @@ const toolNamePattern = /^[A-Za-z0-9_-]{1,64}$/;
 
 function key(choiceIndex, toolIndex) { return `${choiceIndex}:${toolIndex}`; }
 
+function protocolError(message) {
+  return Object.assign(new Error(message), {category:'tool_call_protocol_error'});
+}
+
 export function declaredToolNames(tools) {
   return new Set((tools || []).map(tool => tool?.function?.name).filter(name => typeof name === 'string'));
 }
@@ -65,34 +69,33 @@ export class ToolCallStreamState {
             this.calls.set(callKey, state);
           }
           if (fragment.id !== undefined) {
-            if (state.id && state.id !== fragment.id) throw new Error('Tool-call ID changed during stream');
+            if (state.id && state.id !== fragment.id) throw protocolError('Tool-call ID changed during stream');
             const owner = this.idOwners.get(fragment.id);
-            if (owner && owner !== callKey) throw new Error('Tool-call ID reused across indexes');
+            if (owner && owner !== callKey) throw protocolError('Tool-call ID reused across indexes');
             state.id = fragment.id; this.idOwners.set(fragment.id, callKey);
           }
           if (fragment.type !== undefined) {
-            if (state.type && state.type !== fragment.type) throw new Error('Tool-call type changed during stream');
+            if (state.type && state.type !== fragment.type) throw protocolError('Tool-call type changed during stream');
             state.type = fragment.type;
           }
           const namePart = fragment.function?.name;
           const argumentPart = fragment.function?.arguments;
           if (typeof argumentPart === 'string') {
             state.arguments += argumentPart;
-            if (Buffer.byteLength(state.arguments) > this.maxToolCallBytes) throw new Error('Tool-call arguments exceeded limit');
+            if (Buffer.byteLength(state.arguments) > this.maxToolCallBytes) throw protocolError('Tool-call arguments exceeded limit');
           }
           if (typeof namePart === 'string' && namePart) {
-            if (state.nameResolved) throw new Error('Tool-call name continued after completion');
+            if (state.nameResolved) throw protocolError('Tool-call name continued after completion');
             state.name += namePart;
-            if (state.name.length > 64 || !/^[A-Za-z0-9_-]*$/.test(state.name)) throw new Error('Invalid streamed tool name');
+            if (state.name.length > 64 || !/^[A-Za-z0-9_-]*$/.test(state.name)) throw protocolError('Invalid streamed tool name');
           }
 
           if (!state.nameResolved) {
-            if (this.names.has(state.name)) {
-              if (!state.id || state.type !== 'function') throw new Error('Incomplete tool-call metadata');
+            if (this.names.has(state.name) && state.id && state.type === 'function') {
               state.nameResolved = true;
               outward.push({index:state.index,id:state.id,type:'function',function:{name:state.name,arguments:state.arguments}});
             } else if (![...this.names].some(name => name.startsWith(state.name))) {
-              throw new Error('Streamed tool name is not declared');
+              throw protocolError('Streamed tool name is not declared');
             }
           } else {
             const out = {index:fragment.index};
@@ -106,8 +109,8 @@ export class ToolCallStreamState {
       }
       if (choice.finish_reason !== null) {
         this.finishReasons.add(choice.finish_reason);
-        for (const state of this.calls.values()) if (state.choiceIndex === choice.index && !state.nameResolved) throw new Error('Tool call finished with an incomplete name');
-        if (choice.finish_reason === 'tool_calls' && ![...this.calls.values()].some(state => state.choiceIndex === choice.index && state.nameResolved)) throw new Error('Tool-call finish reason without a tool call');
+        for (const state of this.calls.values()) if (state.choiceIndex === choice.index && !state.nameResolved) throw protocolError('Tool call finished with an incomplete name');
+        if (choice.finish_reason === 'tool_calls' && ![...this.calls.values()].some(state => state.choiceIndex === choice.index && state.nameResolved)) throw protocolError('Tool-call finish reason without a tool call');
       }
     }
     return copy;
