@@ -32,3 +32,22 @@ test('chat endpoint accepts Cline reasoning effort and delivers before completio
   child.kill('SIGTERM');await once(child,'exit');assert.equal(child.exitCode,0,stderr);
   const verified=store(db);assert.equal(verified.history(uid)[0].state,'settled');assert.equal(verified.history(uid)[0].model,'stream-test');verified.close();
 });
+
+test('non-streaming tool call preserves request fields, IDs, and multi-turn tool responses', async t => {
+  const directory=fs.mkdtempSync(path.join(os.tmpdir(),'karuni-tool-')),db=path.join(directory,'test.sqlite');
+  t.after(()=>fs.rmSync(directory,{recursive:true,force:true}));
+  const fixture=store(db),uid=fixture.user('tools@example.invalid','password');fixture.adjust(uid,1_000_000,'credit');fixture.sync(['mock/tools']);fixture.model({id:'tool-test',source:'mock/tools',name:'Tool test',family:'Test',description:'',input:1_000_000,output:1_000_000,maxIn:10000,maxOut:100,enabled:1});const key=fixture.key(uid,'tools');fixture.close();
+  let requestBody;
+  const upstream=http.createServer(async(req,res)=>{let raw='';for await(const chunk of req)raw+=chunk;requestBody=JSON.parse(raw);res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({id:'upstream',object:'chat.completion',model:'mock/tools',choices:[{index:0,message:{role:'assistant',content:null,tool_calls:[{id:'call_next',type:'function',function:{name:'run_commands',arguments:'{"command":"ls"}'}}]},finish_reason:'tool_calls'}],usage:{prompt_tokens:12,completion_tokens:5,total_tokens:17}}))});
+  await new Promise(resolve=>upstream.listen(0,'127.0.0.1',resolve));t.after(()=>upstream.close());
+  const port=await freePort(),child=spawn(process.execPath,['server.mjs'],{cwd:path.resolve(import.meta.dirname,'..'),env:{...process.env,PORT:String(port),KARUNI_ORIGIN:`http://127.0.0.1:${port}`,KARUNI_DB:db,KARUNI_UPSTREAM_URL:`http://127.0.0.1:${upstream.address().port}`,KARUNI_UPSTREAM_KEY:'mock-key-value',KARUNI_ALLOW_INSECURE_UPSTREAM:'true'}});
+  let stderr='';child.stderr.on('data',x=>stderr+=x);t.after(()=>{if(child.exitCode===null)child.kill('SIGKILL')});
+  for(let i=0;i<50;i++){try{if((await fetch(`http://127.0.0.1:${port}/health`)).ok)break}catch{}await new Promise(resolve=>setTimeout(resolve,20));if(i===49)throw new Error('test server failed to start: '+stderr)}
+  const tools=[{type:'function',function:{name:'run_commands',description:'Run commands',parameters:{type:'object',properties:{command:{type:'string'}},required:['command']}}}];
+  const messages=[{role:'user',content:'pwd'},{role:'assistant',content:null,tool_calls:[{id:'call_prev',type:'function',function:{name:'run_commands',arguments:'{"command":"pwd"}'}}]},{role:'tool',tool_call_id:'call_prev',content:'/workspace'},{role:'user',content:'list files'}];
+  const response=await fetch(`http://127.0.0.1:${port}/v1/chat/completions`,{method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json','Idempotency-Key':'nonstream-tools'},body:JSON.stringify({model:'kg/tool-test',messages,tools,tool_choice:{type:'function',function:{name:'run_commands'}},parallel_tool_calls:false,stream:false,max_tokens:50})});
+  assert.equal(response.status,200);const result=await response.json();assert.equal(result.choices[0].message.tool_calls[0].id,'call_next');assert.equal(result.choices[0].message.tool_calls[0].function.name,'run_commands');
+  assert.deepEqual(requestBody.messages,messages);assert.deepEqual(requestBody.tools,tools);assert.deepEqual(requestBody.tool_choice,{type:'function',function:{name:'run_commands'}});assert.equal(requestBody.parallel_tool_calls,false);assert.equal(requestBody.stream,false);
+  child.kill('SIGTERM');await once(child,'exit');assert.equal(child.exitCode,0,stderr);
+  const verified=store(db);const history=verified.history(uid);assert.equal(history[0].state,'settled');assert.equal(history[0].input,12);assert.equal(history[0].output,5);verified.close();
+});

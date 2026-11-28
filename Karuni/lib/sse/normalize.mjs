@@ -16,10 +16,12 @@ export function normalizeChunk(value, base, {maxToolCallBytes = 1_048_576} = {})
   if (!value || typeof value !== 'object' || Array.isArray(value) || value.error) throw new Error('Invalid upstream event');
   const usage = usageFrom(value.usage);
   const choices = value.choices ?? [];
-  if (!Array.isArray(choices) || choices.length > 1) throw new Error('Invalid upstream choices');
+  if (!Array.isArray(choices) || choices.length > 4) throw new Error('Invalid upstream choices');
   const normalized = [];
+  const indexes = new Set();
   for (const choice of choices) {
-    if (!choice || choice.index !== 0 || !choice.delta || typeof choice.delta !== 'object') throw new Error('Invalid upstream choice');
+    if (!choice || !Number.isSafeInteger(choice.index) || choice.index < 0 || choice.index > 3 || indexes.has(choice.index) || !choice.delta || typeof choice.delta !== 'object' || Array.isArray(choice.delta)) throw new Error('Invalid upstream choice');
+    indexes.add(choice.index);
     const delta = {}, source = choice.delta;
     if (source.role !== undefined) { if (source.role !== 'assistant') throw new Error('Invalid upstream role'); delta.role = 'assistant'; }
     if (source.content !== undefined) { if (source.content !== null && typeof source.content !== 'string') throw new Error('Invalid content delta'); delta.content = source.content; }
@@ -44,12 +46,14 @@ export function normalizeChunk(value, base, {maxToolCallBytes = 1_048_576} = {})
     }
     const finish = choice.finish_reason;
     if (finish !== null && !finishReasons.has(finish)) throw new Error('Invalid finish reason');
-    normalized.push({index: 0, delta, finish_reason: finish});
+    normalized.push({index: choice.index, delta, finish_reason: finish});
   }
   return {...base, choices: normalized, ...(usage ? {usage} : {})};
 }
 
 export function isMeaningful(chunk) {
-  const delta = chunk.choices?.[0]?.delta;
-  return !!(delta && ((typeof delta.content === 'string' && delta.content.length) || (typeof delta.reasoning_content === 'string' && delta.reasoning_content.length) || (typeof delta.reasoning === 'string' && delta.reasoning.length) || delta.tool_calls?.some(x => x.function?.arguments || x.function?.name)));
+  return !!chunk.choices?.some(choice => {
+    const delta = choice.delta;
+    return delta && ((typeof delta.content === 'string' && delta.content.length) || (typeof delta.reasoning_content === 'string' && delta.reasoning_content.length) || (typeof delta.reasoning === 'string' && delta.reasoning.length) || delta.tool_calls?.some(x => x.function?.arguments || x.function?.name));
+  });
 }

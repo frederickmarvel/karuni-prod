@@ -2,6 +2,7 @@ import {once} from 'node:events';
 import {parseSSE} from './parser.mjs';
 import {isMeaningful, normalizeChunk} from './normalize.mjs';
 import {ExactSecretGuard} from './redact.mjs';
+import {ToolCallStreamState} from './tool-calls.mjs';
 
 const active = new Map();
 let pendingSlots = 0;
@@ -37,7 +38,7 @@ async function cancelUpstream(body, reason, timeoutMs = 1_000) {
 }
 
 export async function streamSession(options) {
-  const {requestId, billingRequestId = requestId, accountId, keyId, publicModel, response, downstream, store, config, exposeUsage, privateText, privateMarkers = [], usageLogs} = options;
+  const {requestId, billingRequestId = requestId, accountId, keyId, publicModel, response, downstream, store, config, exposeUsage, privateText, privateMarkers = [], tools = [], usageLogs} = options;
   if (shuttingDown) throw Object.assign(new Error('Server is shutting down'), {code: 503, beforeUpstream: true});
   options.releaseSlot?.();
   if (active.size >= config.maxConcurrentGlobal) throw Object.assign(new Error('Too many active streams'), {code: 429, beforeUpstream: true});
@@ -47,6 +48,8 @@ export async function streamSession(options) {
   const finished = new Promise(resolve => { resolveFinished = resolve; });
   const session = {abort: reason => controller.abort(reason), finished};
   const secretGuard = new ExactSecretGuard(privateMarkers);
+  const toolCalls = new ToolCallStreamState(tools, config.maxToolCallBytes);
+  const startedAt = Date.now(); let firstMeaningfulAt = null;
   active.set(requestId, session);
 
   const clear = timer => { if (timer) { clearTimeout(timer); timers.delete(timer); } };
@@ -91,14 +94,14 @@ export async function streamSession(options) {
       if (event.data === '[DONE]') { completed = true; break; }
       const normalized = normalizeChunk(safeJson(event.data), base, config);
       if (normalized.usage) usage = normalized.usage;
-      const chunk = secretGuard.transform(normalized);
+      const chunk = secretGuard.transform(toolCalls.transform(normalized));
       if (!chunk) continue;
       if (isMeaningful(chunk)) {
         for (const choice of chunk.choices) {
           const text = [choice.delta.content, choice.delta.reasoning_content, choice.delta.reasoning].filter(x => typeof x === 'string').join('');
           if (text && privateText(text, privateMarkers)) throw new Error('Confidential upstream data detected');
         }
-        meaningful = true; clear(firstTimer); firstTimer = null; clear(idleTimer);
+        meaningful = true; firstMeaningfulAt ??= Date.now(); clear(firstTimer); firstTimer = null; clear(idleTimer);
         idleTimer = timeout(controller, config.idleTimeoutMs, 'idle_timeout', timers);
       }
       const outward = exposeUsage ? chunk : (() => { const {usage: ignored, ...rest} = chunk; return rest; })();
@@ -116,7 +119,7 @@ export async function streamSession(options) {
     await writeChain;
     termination = 'completed';
     downstream.end();
-    console.info(JSON.stringify({event:'sse_complete',requestId,model:publicModel,accountId,keyId,activeStreams:active.size,termination,usageSource:'authoritative'}));
+    console.info(JSON.stringify({event:'sse_complete',requestId,model:publicModel,accountId,keyId,activeStreams:active.size,termination,usageSource:'authoritative',toolCallCount:toolCalls.count,finishReasons:[...toolCalls.finishReasons],firstTokenMs:firstMeaningfulAt===null?null:firstMeaningfulAt-startedAt,durationMs:Date.now()-startedAt}));
     return {usage, meaningful};
   } catch (error) {
     termination = error?.category || controller.signal.reason?.category || 'upstream_stream_error';
@@ -132,7 +135,7 @@ export async function streamSession(options) {
     }
     await usageLogs.invalidate(accountId).catch(() => {});
     if (!downstream.destroyed) downstream.destroy();
-    console.warn(JSON.stringify({event:'sse_terminated',requestId,model:publicModel,accountId,activeStreams:active.size,termination,authoritativeUsage:!!usage}));
+    console.warn(JSON.stringify({event:'sse_terminated',requestId,model:publicModel,accountId,activeStreams:active.size,termination,authoritativeUsage:!!usage,toolCallCount:toolCalls.count,durationMs:Date.now()-startedAt}));
     return {usage, meaningful, error};
   } finally {
     completed = true;

@@ -25,11 +25,11 @@ export class ExactSecretGuard {
     for (const choice of copy.choices || []) {
       const delta = choice.delta || {};
       for (const field of ['content', 'reasoning_content', 'reasoning']) if (typeof delta[field] === 'string') {
-        const safe = this.consume(field, delta[field]);
+        const safe = this.consume(`choice:${choice.index}:${field}`, delta[field]);
         if (safe) delta[field] = safe; else delete delta[field];
       }
       for (const call of delta.tool_calls || []) if (call.function) for (const field of ['name', 'arguments']) if (typeof call.function[field] === 'string') {
-        const safe = this.consume(`tool:${call.index}:${field}`, call.function[field]);
+        const safe = this.consume(`choice:${choice.index}:tool:${call.index}:${field}`, call.function[field]);
         if (safe) call.function[field] = safe; else delete call.function[field];
       }
       if (choice.finish_reason !== null && this.holds.size) {
@@ -41,12 +41,14 @@ export class ExactSecretGuard {
   }
 
   flush(base) {
-    const choices = [];
-    const delta = {};
+    const chunks = [], choices = new Map();
     for (const [channel, value] of this.holds) {
-      if (channel === 'content' || channel === 'reasoning_content' || channel === 'reasoning') delta[channel] = value;
-      else if (channel.startsWith('tool:')) {
-        const [, rawIndex, field] = channel.split(':');
+      const parts = channel.split(':'), choiceIndex = Number(parts[1]);
+      let delta = choices.get(choiceIndex);
+      if (!delta) { delta = {}; choices.set(choiceIndex, delta); }
+      if (['content', 'reasoning_content', 'reasoning'].includes(parts[2])) delta[parts[2]] = value;
+      else if (parts[2] === 'tool') {
+        const rawIndex = parts[3], field = parts[4];
         const index = Number(rawIndex);
         let call = (delta.tool_calls ||= []).find(x => x.index === index);
         if (!call) { call = {index, function:{}}; delta.tool_calls.push(call); }
@@ -54,8 +56,8 @@ export class ExactSecretGuard {
       }
     }
     this.holds.clear();
-    if (Object.keys(delta).length) choices.push({...base, choices:[{index:0,delta,finish_reason:null}]});
-    choices.push(...this.deferred); this.deferred = [];
-    return choices;
+    if (choices.size) chunks.push({...base, choices:[...choices].sort((a,b)=>a[0]-b[0]).map(([index,delta])=>({index,delta,finish_reason:null}))});
+    chunks.push(...this.deferred); this.deferred = [];
+    return chunks;
   }
 }
