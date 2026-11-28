@@ -1,6 +1,14 @@
 {$KARUNI_DOMAIN} {
-	encode zstd gzip
-	reverse_proxy app:18786
+	@sse path /v1/chat/completions
+	handle @sse {
+		reverse_proxy app:18786 {
+			flush_interval -1
+		}
+	}
+	handle {
+		encode zstd gzip
+		reverse_proxy app:18786
+	}
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 	}

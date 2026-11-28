@@ -52,7 +52,7 @@ test('SQLite store preserves billing, replay, and pending-request invariants',()
     assert.equal(s.account(uid).balance,986);
     assert.equal(s.summary(uid).spend,14);
 
-    s.reserve(uid,'request-2','fingerprint-2',model,10,true,null,10,keyId);
+    s.reserve(uid,'request-2','fingerprint-2',model,10,true,null,10,keyId,{leaseMs:0});
     assert.deepEqual(s.balanceState(uid),{available:986,held:50,effective:936,pending:1});
     assert.equal(s.reapPending(0),1);
     assert.equal(s.history(uid)[0].state,'rejected');
@@ -67,6 +67,21 @@ test('SQLite store preserves billing, replay, and pending-request invariants',()
   }finally{
     s.close();
   }
+});
+
+test('lease recovery releases unsubmitted work but reviews uncertain upstream work',()=>{
+  const s=store(':memory:');
+  try{
+    const uid=s.user('recovery@example.invalid','encoded-password');
+    s.adjust(uid,1000,'credit');s.sync(['upstream/recovery']);
+    const model={id:'recovery',source:'upstream/recovery',name:'Recovery',family:'Test',description:'',input:1_000_000,output:1_000_000,maxIn:10,maxOut:10,enabled:1};s.model(model);
+    s.reserve(uid,'not-submitted','fp-1',model,10,true,null,10,null,{leaseMs:0});
+    assert.equal(s.reapPending(0),1);assert.equal(s.history(uid)[0].state,'rejected');
+    s.reserve(uid,'submitted','fp-2',model,10,true,null,10,null,{leaseMs:0});
+    s.markUpstreamStarted(uid,'submitted',-60001);
+    assert.equal(s.reapPending(0),1);assert.equal(s.history(uid)[0].state,'review');
+    assert.equal(s.resolveReview(uid,'submitted','release'),true);assert.equal(s.account(uid).balance,1000);
+  }finally{s.close()}
 });
 
 test('referral bonuses credit the inviter main balance immediately',()=>{
