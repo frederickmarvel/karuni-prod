@@ -112,7 +112,7 @@ test('full stream reconstructs fragmented name and JSON across arbitrary transpo
   const upstream=new PassThrough(),downstream=new Downstream();let settlements=0;
   const store={markUpstreamStarted:async()=>true,settle:async()=>{settlements++;return true},review:async()=>{throw Error('review should not run')}};
   const config={firstTokenTimeoutMs:1000,idleTimeoutMs:1000,maxDurationMs:3000,backpressureTimeoutMs:1000,heartbeatMs:1000,maxEventBytes:4096,maxBufferBytes:4096,maxTotalBytes:16384,maxEvents:100,maxToolCallBytes:4096,maxConcurrentGlobal:5};
-  const running=streamSession({requestId:'tool_stream',billingRequestId:'billing',accountId:1,keyId:1,publicModel:'kg/test',response:{body:upstream},downstream,store,config,controller:new AbortController(),exposeUsage:true,privateText:()=>false,privateMarkers:[],tools,usageLogs:{invalidate:async()=>{}}});
+  const running=streamSession({requestId:'tool_stream',billingRequestId:'billing',accountId:1,keyId:1,publicModel:'kg/test',response:{body:upstream},downstream,store,config,controller:new AbortController(),exposeUsage:true,privateText:()=>false,privateMarkers:['secret-upstream-marker'],tools,usageLogs:{invalidate:async()=>{}}});
   let offset=0,seed=17;while(offset<wire.length){seed=(seed*1103515245+12345)&0x7fffffff;const size=1+(seed%13);upstream.write(wire.subarray(offset,offset+size));offset+=size}upstream.end();
   await running;
   const chunks=downstream.received.join('').split(/\r?\n\r?\n/).filter(x=>x.startsWith('data: {')).map(x=>JSON.parse(x.slice(6)));

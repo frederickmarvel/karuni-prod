@@ -28,9 +28,9 @@ export class ExactSecretGuard {
         const safe = this.consume(`choice:${choice.index}:${field}`, delta[field]);
         if (safe) delta[field] = safe; else delete delta[field];
       }
-      for (const call of delta.tool_calls || []) if (call.function) for (const field of ['name', 'arguments']) if (typeof call.function[field] === 'string') {
-        const safe = this.consume(`choice:${choice.index}:tool:${call.index}:${field}`, call.function[field]);
-        if (safe) call.function[field] = safe; else delete call.function[field];
+      for (const call of delta.tool_calls || []) if (typeof call.function?.arguments === 'string') {
+        const safe = this.consume(`choice:${choice.index}:tool:${call.index}:arguments`, call.function.arguments);
+        if (safe) call.function.arguments = safe; else delete call.function.arguments;
       }
       if (choice.finish_reason !== null && this.holds.size) {
         this.deferred.push(copy);
