@@ -59,6 +59,8 @@ test('SQLite store preserves billing, replay, and pending-request invariants',()
     assert.equal(s.account(uid).balance,986);
     assert.deepEqual(s.balanceState(uid),{available:986,held:0,effective:986,pending:0});
     assert.deepEqual({...s.usageTokens(uid).summary},{input:4,output:2,requests:2,successes:1});
+    assert.deepEqual({...s.usageTokens(uid).byModel[0]},{model:'test-model',requests:2,input:4,output:2,charge:14,finished:2,successes:1});
+    assert.deepEqual(s.usageTokens(s.user('isolated@example.invalid','password')).byModel,[]);
     assert.equal(s.usageRequests(uid,{state:'settled',page:1}).data.length,1);
     assert.equal(s.usageRequests(uid,{state:'settled',page:1}).has_more,false);
     assert.equal(s.usageLedger(uid,1).has_more,false);

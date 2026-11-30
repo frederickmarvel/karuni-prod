@@ -25,6 +25,9 @@ try{
  assert.equal((await s.reserve(uid,id,'fp',m,5,true,null,null,keyActor.keyId)).duplicate,true);
  assert.equal((await s.summary(uid)).spend,140);
  assert.equal((await s.usageTokens(uid)).summary.successes,1);
+ const modelUsage=(await s.usageTokens(uid)).byModel[0];
+ assert.deepEqual({...modelUsage},{model:'test-model',requests:1,input:10,output:2,charge:140,finished:1,successes:1});
+ assert.deepEqual((await s.usageTokens(uid2)).byModel,[]);
  assert.equal((await s.usageByKey(uid))[0].charge,140);
  assert.deepEqual(await s.balanceState(uid),{available:99860,held:0,effective:99860,pending:0});
 
