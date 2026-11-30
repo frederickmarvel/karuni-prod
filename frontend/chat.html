@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#17366f"><title>Karuni Chat · Classic</title><link rel="icon" href="assets/mark.svg"><link rel="stylesheet" href="classic.css"><link rel="stylesheet" href="chat.css"><link rel="stylesheet" href="karuni-loading.css"><script src="chat.mjs" type="module"></script></head>
+<body class="chat-app">
+<div id="karuni-loading" role="status" aria-label="Loading Karuni"><div class="k-loader-mark" aria-hidden="true">K</div><div class="k-loader-name">KARUNI AI</div><div class="k-loader-track" aria-hidden="true"></div></div>
+<noscript><style>#karuni-loading{display:none}</style><p>JavaScript is required for the chat preview.</p></noscript>
+<div class="chat-shell">
+<aside class="chat-sidebar" id="history-panel" aria-label="Conversation history">
+<a class="brand" href="index.html"><img src="assets/mark.svg" alt=""><span>Karuni<small>CHAT / CLASSIC</small></span></a>
+<button class="primary new-chat" id="new-chat">+ New conversation</button>
+<label class="chat-search"><span class="micro">FIND CONVERSATION</span><input type="search" id="history-search" placeholder="Search chats"></label>
+<p class="micro">THIS SESSION</p><nav id="history-list" aria-label="Chats"></nav>
+<div class="sidebar-bottom"><div class="credit-panel"><span class="micro">AVAILABLE CREDITS</span><strong>—</strong><p>Preview · no real usage</p><a href="index.html#dashboard/top-up">Open credit workspace ↗</a></div><a href="index.html#dashboard">Developer workspace ↗</a><a href="index.html#home">Model directory ↗</a></div>
+</aside>
+<button class="chat-scrim" id="scrim" aria-label="Close history" hidden></button>
+<section class="chat-workspace" aria-label="Chat workspace">
+<header class="chat-header"><button id="menu" aria-label="Toggle conversation history" aria-controls="history-panel" aria-expanded="false">☰</button><div class="model-control"><label for="model" class="micro">MODEL / SELECT</label><select id="model"><option value="auto">Auto · Everyday AI</option><option value="claude">Claude · Writing</option><option value="gpt">GPT · General</option><option value="gemini">Gemini · Research</option><option value="deepseek">DeepSeek · Reasoning</option></select></div><span class="demo-label">DEMO</span><a class="btn account-link" href="index.html#dashboard">Account ↗</a></header>
+<div class="chat-scroll" id="chat-scroll" tabindex="0">
+<div class="welcome" id="welcome"><span class="micro">KARUNI / PERSONAL WORKSPACE</span><h1>What can we<br>work on today?</h1><p>Write, learn, brainstorm or solve a problem. Choose an AI model and start a conversation.</p><div class="suggestions"><button data-prompt="Explain a difficult idea in simple words."><b>01 / Learn something</b><span>Explain a difficult topic</span></button><button data-prompt="Help me write a professional email."><b>02 / Write something</b><span>Draft a professional email</span></button><button data-prompt="Help me brainstorm a small business idea."><b>03 / Find inspiration</b><span>Brainstorm an idea</span></button><button data-prompt="Help me plan my week."><b>04 / Get organized</b><span>Make a practical plan</span></button></div></div>
+<div class="messages" id="messages" aria-live="polite" aria-relevant="additions"></div></div>
+<footer class="chat-compose"><form id="compose"><label class="sr-only" for="prompt">Message Karuni</label><textarea id="prompt" placeholder="Message Karuni..." rows="2" maxlength="16000"></textarea><div class="compose-actions"><span class="micro">TEXT CHAT · NO AI CHARGES</span><button id="stop" type="button" hidden>■ Stop</button><button id="send" class="primary" type="submit">Send ↑</button></div></form><p id="chat-status" role="status">Design preview · local sample responses only. No inference or billing.</p></footer>
+</section></div>
+</body></html>
