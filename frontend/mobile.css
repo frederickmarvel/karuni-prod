@@ -1,0 +1,27 @@
+/* Mobile layout overrides for Classic V4. Loaded after classic.css. */
+main,.mast,.mast nav,.stack,.split,.layout,.heading>div,.window,.inside,.modern,.table-wrap,.sidebar,.hero .copy,.hero .art{min-width:0}
+.table-wrap{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:auto}
+.table-wrap:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media(max-width:850px){
+.mast{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:10px 14px}
+.mast .brand{font-size:25px}.mast .brand img{width:34px;height:34px}
+.mast nav{grid-row:2;grid-column:1/-1;display:flex;flex-wrap:nowrap;overflow-x:auto;max-width:100%;border-top:1px solid var(--line);padding-top:5px;scrollbar-width:thin}
+.mast nav a{flex:none;min-height:44px;display:flex;align-items:center;padding-inline:10px}
+.preview{width:auto;gap:6px;flex-wrap:wrap;justify-content:flex-end}.preview b{font-size:9px}.preview button{min-height:44px;padding:5px 8px}
+.sidebar nav{scrollbar-width:thin;max-width:100%;overscroll-behavior-x:contain}.sidebar a{min-height:44px;align-items:center}
+.heading .actions{max-width:100%}.heading input{width:100%;max-width:100%;font-size:16px}
+.tools input,.tools select,.model-select select{font-size:16px;max-width:100%;min-height:44px}
+.actions .btn,.tools button,.network-controls button{min-height:44px}
+.network-controls{flex-wrap:wrap}.network-controls button{white-space:normal}
+.model-table summary{min-height:44px;display:list-item;align-content:center}
+}
+@media(max-width:480px){
+main{padding-inline:10px}.hero .copy{padding:16px}.hero h1{font-size:clamp(32px,10vw,44px);overflow-wrap:anywhere}
+.hero .actions .btn{flex:1 1 auto}.hero .art{padding:7px}
+.ticker{grid-template-columns:repeat(2,minmax(0,1fr))}.tick .value{font-size:clamp(16px,5vw,21px);letter-spacing:-.5px}
+.tick label{font-size:10px;overflow-wrap:anywhere}.strip{flex-wrap:wrap}.strip #updated{margin-left:auto}
+.bar{flex-wrap:wrap;overflow-wrap:anywhere}.bar span{max-width:100%}
+.heading h1{font-size:clamp(28px,8vw,34px)}
+.model-line-head b{overflow-wrap:anywhere}.model-table td:first-child{max-width:230px;white-space:normal}
+footer{flex-wrap:wrap}.arcade-score{padding:6px;font-size:9px}.arcade-buttons button{min-height:44px}
+}
