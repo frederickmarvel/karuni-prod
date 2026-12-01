@@ -18,6 +18,7 @@
     "@simplewebauthn/server": "14.1.0",
     "jose": "6.2.18",
     "pg": "8.23.1",
+    "qrcode": "^1.5.4",
     "redis": "5.10.0"
   }
 }

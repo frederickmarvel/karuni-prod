@@ -299,6 +299,9 @@ Take a backup before image upgrades. Never remove the `postgres_data` volume unl
 | `KARUNI_REFERRAL_ENABLED` | No | Enables referral codes and referral-to-wallet transfers when `true`. |
 | `KARUNI_REFERRAL_RATE_BPS` | No | Referral rate in basis points; `1000` means 10%. |
 | `KARUNI_IDR_PER_CREDIT` | No | Display conversion used by the customer workspace. |
+| `KARUNI_REQUEST_RETENTION_DAYS` | No | Completed request-detail retention; defaults to 90 days. Pending/review evidence is never pruned. |
+| `KARUNI_REQUEST_HISTORY_LIMIT` | No | Maximum completed request-detail rows retained per user; defaults to 10,000. |
+| `KARUNI_REDIS_CACHE_TTL_SECONDS` | No | Usage-summary cache lifetime; defaults to 21,600 seconds (6 hours). |
 | `KARUNI_UNCENSORED_KEY` | No | Optional second upstream key. |
 | `KARUNI_UNCENSORED_MODELS` | No | JSON array of exact model IDs routed through the second key. |
 | `KARUNI_DOMAIN` | Production Caddy only | Public hostname without scheme or path. |
@@ -352,3 +355,9 @@ Karuni intentionally supports non-streaming text chat on this endpoint. A `404` 
 - [ ] Enroll an administrator passkey after HTTPS is active.
 - [ ] Schedule encrypted, off-host PostgreSQL backups and test restoration.
 - [ ] Monitor `docker compose logs`, disk use, upstream errors, and `/health`.
+
+## 11. NOWPayments rollout and rollback
+
+Keep `NOWPAYMENTS_ENABLED=false` and `NOWPAYMENTS_MERCHANT_ELIGIBLE=false` for the initial deployment. Apply `postgres/migrations/20261201_nowpayments.sql` to existing databases after taking a verified backup. Configure credentials only in `.env` or an approved secret manager and validate native IDR, allowed currency identifiers, fixed-rate behavior, customer-paid fees, merchant outcome wallets, minimum amounts, and signed IPNs with the merchant sandbox/account before enabling checkout.
+
+For rollback, disable `NOWPAYMENTS_ENABLED` first. Do not remove the API key or IPN secret until all outstanding invoices have reached a terminal state or administrative review, because reconciliation must continue. Do not reverse the additive migration, delete payment audit rows, remove `postgres_data`, or automatically refund/claw back balances.
