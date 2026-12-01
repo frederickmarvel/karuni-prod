@@ -39,3 +39,6 @@ docChanged();render();
 // Hide on readiness, never impose a fake minimum boot duration.
 const loader=$('#karuni-loading');function ready(){loader?.classList.add('k-done');loader?.setAttribute('aria-hidden','true');setTimeout(()=>loader?.remove(),250)}
 if(document.readyState==='complete')ready();else window.addEventListener('load',ready,{once:true});setTimeout(ready,4000);
+
+function resizeChat(){const v=window.visualViewport;if(mobile.matches&&v&&v.scale===1)document.documentElement.style.setProperty('--chat-viewport',Math.floor(v.height)+'px');else document.documentElement.style.removeProperty('--chat-viewport')}
+window.visualViewport?.addEventListener('resize',resizeChat);window.addEventListener('resize',resizeChat);resizeChat();
