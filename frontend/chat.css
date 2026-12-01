@@ -49,3 +49,7 @@
 .message-attachments .attachment img{width:100px;height:75px;object-fit:contain}.message-attachments .attachment{flex-wrap:wrap}
 @media(max-width:1000px){.chat-app .chat-shell.doc-open,.chat-app .chat-shell.doc-open.sidebar-closed{grid-template-columns:minmax(0,1fr)}.doc-open .chat-workspace{display:none}.doc-open .doc-panel{border-left:0;height:100%;padding:10px max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom))}.chat-header #doc-toggle{padding:6px;font-size:10px}.chat-header .demo-label{display:none}.compose-note{display:none}.compose-actions #send{margin-left:auto}.include-doc{font-size:10px}}
 @media(max-width:350px){.chat-header #doc-toggle{font-size:9px}.compose-actions{gap:4px}.compose-actions button{padding-inline:7px}}
+
+.chat-app{height:var(--chat-viewport,100dvh)}
+@media(min-width:1001px) and (max-width:1360px){.doc-open .chat-header .model-control label,.doc-open .chat-header .account-link,.doc-open .chat-header .demo-label{display:none}.doc-open .model-control select{width:100%}.doc-open .chat-header{gap:6px;padding-inline:8px}}
+@media(max-width:1000px){.chat-sidebar,.sidebar-closed .chat-sidebar{height:var(--chat-viewport,100dvh)}}
