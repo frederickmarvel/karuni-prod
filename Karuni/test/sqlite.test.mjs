@@ -130,6 +130,17 @@ test('Google registration preserves referral attribution',()=>{
   }
 });
 
+test('Google sign-in cannot create an account when registration is closed',()=>{
+  const s=store(':memory:');
+  try{
+    assert.throws(()=>s.googleUser('closed-subject','closed@example.invalid','encoded-password',null,false),/Registration is not open/);
+    const uid=s.googleUser('existing-subject','existing@example.invalid','encoded-password');
+    assert.equal(s.googleUser('existing-subject','existing@example.invalid','encoded-password',null,false),uid);
+  }finally{
+    s.close();
+  }
+});
+
 test('QRIS payment settlement is idempotent and applies referral commission',()=>{
   const s=store(':memory:');
   try{

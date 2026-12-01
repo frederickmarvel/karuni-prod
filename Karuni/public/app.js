@@ -8,6 +8,10 @@ const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=
 function empty(box,title,sub){box.replaceChildren();const d=el('div','empty');d.append(el('b','',title),el('span','',sub));box.append(d)}
 function list(box,items,none,render){box.replaceChildren();if(!items.length)return empty(box,none[0],none[1]);for(const x of items){const row=el('div','item');render(row,x);box.append(row)}}
 const origin=location.origin;
+for(const link of document.querySelectorAll('.mast nav a')){
+ const current=new URL(link.href,origin).pathname===path;
+ if(current)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
+}
 function snippet(model){const body=JSON.stringify({model,messages:[{role:'user',content:'Hello'}],max_tokens:64},null,2);return ['curl '+origin+'/v1/chat/completions \\', '  -H "Authorization: Bearer $KARUNI_API_KEY" \\', '  -H "Content-Type: application/json" \\', "  -d '"+body+"'"].join('\n')}
 import('/connection.js').then(({connection})=>connection(document.querySelector('#docs .side')));
 // Home: catalog + snippet
@@ -34,7 +38,7 @@ function wire(){
  const invite=new URLSearchParams(location.search).get('invite');if(invite)$('login').elements.invite.value=invite;
  $('login').onsubmit=safe(async e=>{await api('/api/login',fields(e));e.target.reset();await account()});
  $('register').onclick=safe(async()=>{const f=$('login');if(!f.reportValidity())return;await api('/api/register',Object.fromEntries(new FormData(f)));f.reset();await account()});
- $('logout').onclick=safe(async()=>{await api('/api/logout',{});$('new-key').hidden=true;text('new-key','');await account()});
+ $('logout').onclick=safe(async()=>{await api('/api/logout',{});location.replace('/login')});
  $('create-key').onsubmit=safe(async e=>{const r=await api('/api/key',fields(e));text('new-key','Copy your key now. It will not be shown again:\n'+r.key);$('new-key').hidden=false;e.target.reset();await account()});
  $('sync').onclick=safe(async()=>{const r=await api('/api/admin/sync',{});await admin();status(`${r.count} models checked`)});
  $('model').onsubmit=safe(async e=>{await api('/api/admin/model',JSON.parse(fields(e).value));await admin();status('Settings saved')});
