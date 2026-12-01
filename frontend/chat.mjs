@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s);
 const models={auto:{name:'Karuni Auto',color:'#17366f'},claude:{name:'Claude',color:'#B95431'},gpt:{name:'GPT',color:'#137C63'},gemini:{name:'Gemini',color:'#386BC4'},deepseek:{name:'DeepSeek',color:'#7753B1'}};
 const chats=[];let active=null,job=null,seq=0;let pending=[];const urls=new Set();
-const shell=$('.chat-shell'),menu=$('#menu'),sidebar=$('#history-panel'),scrim=$('#scrim'),mobile=matchMedia('(max-width:760px)');
+const shell=$('.chat-shell'),menu=$('#menu'),sidebar=$('#history-panel'),scrim=$('#scrim'),mobile=matchMedia('(max-width:1000px)');
 function drawer(open){shell.classList.toggle('drawer-open',mobile.matches&&open);shell.classList.toggle('sidebar-closed',!mobile.matches&&!open);scrim.hidden=!(mobile.matches&&open);menu.setAttribute('aria-expanded',String(open));sidebar.inert=!open;if(!open&&sidebar.contains(document.activeElement))menu.focus();}
 function sync(){drawer(!mobile.matches)}
 mobile.addEventListener('change',sync);sync();menu.addEventListener('click',()=>drawer(menu.getAttribute('aria-expanded')!=='true'));scrim.addEventListener('click',()=>drawer(false));document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mobile.matches)drawer(false)});
