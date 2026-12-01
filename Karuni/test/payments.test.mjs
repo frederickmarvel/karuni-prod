@@ -5,7 +5,7 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {ceilBufferedIdr,compareDecimals,idrToMicroCredits} from '../lib/payments/money.mjs';
-import {canonicalIpn,classifySettlement,config,quote,readiness,verifyIpn} from '../lib/payments/nowpayments.mjs';
+import {availableCurrencies,canonicalIpn,classifySettlement,config,quote,readiness,verifyIpn} from '../lib/payments/nowpayments.mjs';
 import {resetRateCache,referenceRate,validateRate} from '../lib/payments/fx.mjs';
 import {store} from '../store.mjs';
 
@@ -29,6 +29,12 @@ test('NOWPayments IPN canonicalization recursively sorts keys and verifies HMAC-
 test('feature and merchant eligibility gates fail closed',()=>{
  const prior={...process.env};
  try{process.env.NOWPAYMENTS_ENABLED='true';process.env.NOWPAYMENTS_MERCHANT_ELIGIBLE='false';process.env.NOWPAYMENTS_API_KEY='key';process.env.NOWPAYMENTS_IPN_SECRET='secret';assert.deepEqual(readiness(config()).reasons,['merchant_eligibility_required'])}finally{for(const key of Object.keys(process.env))if(!(key in prior))delete process.env[key];Object.assign(process.env,prior)}
+});
+
+test('provider currencies accept current object and legacy string response shapes',async()=>{
+ const prior={...process.env};process.env.NOWPAYMENTS_ALLOWED_CURRENCIES='usdtbsc,usdttrc20,usdterc20';
+ const fetchImpl=async()=>new Response(JSON.stringify({currencies:[{currency:'usdttrc20',min_amount:10},'USDTBSC',{currency:null},{symbol:'usdterc20'}]}),{status:200,headers:{'content-type':'application/json'}});
+ try{assert.deepEqual(await availableCurrencies({fetchImpl}),['usdtbsc','usdttrc20'])}finally{for(const key of Object.keys(process.env))if(!(key in prior))delete process.env[key];Object.assign(process.env,prior)}
 });
 
 test('provider quote validates allowed network and dynamic minimum',async()=>{

@@ -24,7 +24,7 @@ async function request(path,{method='GET',body,fetchImpl=fetch}={}){
 }
 
 export async function availableCurrencies(options={}){
- const c=config(),data=await request('/currencies?fixed_rate='+String(c.fixedRate),options),provider=new Set((data.currencies||[]).map(x=>String(x).toLowerCase()));
+ const c=config(),data=await request('/currencies?fixed_rate='+String(c.fixedRate),options),provider=new Set((data.currencies||[]).map(x=>typeof x==='string'?x:x?.currency).filter(x=>typeof x==='string').map(x=>x.toLowerCase()));
  return c.allowedCurrencies.filter(x=>provider.has(x));
 }
 

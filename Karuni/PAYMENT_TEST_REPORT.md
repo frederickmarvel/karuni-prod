@@ -8,14 +8,14 @@ Date: 2026-12-01 UTC
 | --- | --- |
 | `npm ci` | Passed; 77 packages audited, 0 vulnerabilities. |
 | `npm run check` | Passed for all JavaScript and MJS files. |
-| `npm test` | Passed: 38/38 tests. |
+| `npm test` | Passed: 39/39 tests. |
 | `npm run test:postgres` | Passed against an isolated PostgreSQL 18 container initialized from `postgres/init.sql` and the NOWPayments migration. |
 | `npm run deploy:check` | Passed; no secret values printed. |
 | `docker compose config --quiet` | Passed. |
 
 Payment tests cover exact Rp100,000 → Rp103,093 rounding, fixed decimal conversion, valid/invalid nested IPN signatures, disabled/legal gates, dynamic provider minimums, stale FX data, source deviation, USDT depeg, unsupported/wrong networks, waiting versus finished, partial payment, overpayment, late payment, authoritative conflicts, account-scoped store access, duplicate settlement, wallet credit, and referral credit. The existing QRIS, authentication, API billing, SSE, wallet, and referral regression tests also pass.
 
-The provider is mocked; no real cryptocurrency was transferred and no production provider API was called. The PostgreSQL test used an ephemeral container and did not touch the configured application database.
+Automated payment tests mock the provider. A read-only live account probe additionally confirmed that the current object-shaped currency response exposes `usdtbsc` and `usdttrc20`, and that native-IDR quotes for both networks pass the independent FX checks. No invoice was created and no cryptocurrency was transferred. The PostgreSQL test used an ephemeral container and did not touch the configured application database.
 
 ## UI verification
 
@@ -27,6 +27,5 @@ Automated browser screenshots at 320, 390, 768, and 1440 px were not produced: t
 
 - Confirm merchant and jurisdiction eligibility.
 - Confirm native IDR is enabled for the merchant account; the public provider reference does not guarantee it universally.
-- Confirm `usdtbsc` and/or `usdttrc20` appear in the merchant currency response.
 - Confirm fixed-rate, customer-paid fee, outcome wallet, minimum amount, expiration, and IPN behavior in sandbox.
 - Exercise webhook delivery through the final public HTTPS origin.
