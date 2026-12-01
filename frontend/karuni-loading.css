@@ -1,0 +1,17 @@
+/* Karuni Classic boot window — existing loader lifecycle remains authoritative. */
+#karuni-loading{position:fixed;inset:0;z-index:9999;display:grid;grid-template-columns:minmax(0,360px);grid-template-rows:36px 96px auto 22px 36px;align-content:center;justify-content:center;justify-items:center;padding:20px;background:#b6b5cd;color:#171b29;pointer-events:none;transition:opacity .2s,visibility .2s;font:12px/1.4 'Courier New',monospace;isolation:isolate}
+#karuni-loading.k-done{opacity:0;visibility:hidden}
+#karuni-loading:before{content:"KARUNI / SYSTEM INITIALIZATION";grid-row:1;grid-column:1;align-self:stretch;justify-self:stretch;display:flex;align-items:center;padding:0 12px;background:#17366f;color:white;border:3px solid;border-color:#fff #65677e #17366f #fff;font-weight:bold;letter-spacing:.3px;z-index:1}
+#karuni-loading:after{content:"Initializing workspace...";grid-row:5;grid-column:1;align-self:stretch;justify-self:stretch;text-align:center;padding:8px;background:#e5e4df;border:3px solid;border-color:#e5e4df #65677e #65677e #fff;box-shadow:3px 3px 0 #66677e}
+#karuni-loading .k-loader-mark{grid-row:2;grid-column:1;position:relative;justify-self:stretch;display:grid;place-items:center;background:#e5e4df;border-inline:3px solid;border-left-color:#fff;border-right-color:#65677e;color:transparent;font-size:0;box-shadow:3px 0 #66677e}
+#karuni-loading .k-loader-mark:before{content:"";display:block;width:66px;height:72px;background:conic-gradient(from 0deg at 50% 47%,#a4b9db 0 60deg,#6b85b6 60deg 180deg,#17366f 180deg 300deg,#a4b9db 300deg);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+#karuni-loading .k-loader-name{grid-row:3;grid-column:1;justify-self:stretch;background:#e5e4df;text-align:center;border-inline:3px solid;border-left-color:#fff;border-right-color:#65677e;padding:0 12px 16px;font:bold 30px Georgia,serif;color:#17366f;box-shadow:3px 0 #66677e}
+#karuni-loading .k-loader-track{grid-row:4;grid-column:1;position:relative;justify-self:stretch;background:#f6f5ef;border:3px solid;border-color:#65677e #fff #fff #65677e;overflow:hidden;margin-inline:18px;box-shadow:0 0 0 18px #e5e4df;clip-path:inset(0 -21px 0 -21px)}
+#karuni-loading .k-loader-track:after{content:"";display:block;width:44%;height:100%;background:repeating-linear-gradient(90deg,#17366f 0 12px,#f6f5ef 12px 15px);animation:k-classic-sweep 1.1s linear infinite}
+@keyframes k-classic-sweep{from{transform:translateX(-110%)}to{transform:translateX(240%)}}
+#karuni-loading.k-inline{inset:auto 12px max(12px,env(safe-area-inset-bottom)) auto;display:flex;align-items:center;gap:8px;padding:8px;background:#e5e4df;border:2px solid;border-color:#fff #65677e #65677e #fff;box-shadow:3px 3px 0 #66677e}
+#karuni-loading.k-inline:before,#karuni-loading.k-inline:after,#karuni-loading.k-inline .k-loader-track{display:none}
+#karuni-loading.k-inline .k-loader-mark,#karuni-loading.k-inline .k-loader-name{border:0;box-shadow:none;padding:0}
+#karuni-loading.k-inline .k-loader-mark:before{width:22px;height:24px}
+#karuni-loading.k-inline .k-loader-name{font:600 12px 'Courier New',monospace}
+@media(prefers-reduced-motion:reduce){#karuni-loading{transition:none}#karuni-loading .k-loader-track:after{animation:none;width:55%}}
