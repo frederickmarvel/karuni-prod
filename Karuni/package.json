@@ -11,7 +11,8 @@
     "catalog:normalize": "node scripts/normalize-catalog.mjs",
     "check": "find . -path './node_modules' -prune -o -type f \\( -name '*.js' -o -name '*.mjs' \\) -exec node --check {} \\;",
     "test": "node --test test/*.test.mjs",
-    "test:postgres": "node postgres/test.mjs",
+    "test:browser": "node --test test/browser-support.mjs",
+    "test:postgres": "node postgres/test.mjs && node postgres/support-test.mjs",
     "load:test:sse": "node scripts/load-test-sse.mjs"
   },
   "dependencies": {
@@ -19,5 +20,8 @@
     "jose": "6.2.18",
     "pg": "8.23.1",
     "redis": "5.10.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.57.0"
   }
 }
