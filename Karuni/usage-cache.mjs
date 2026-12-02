@@ -1,6 +1,6 @@
 import {createClient} from 'redis';
 
-const TTL_SECONDS=3*24*60*60;
+const TTL_SECONDS=Math.max(300,Math.min(86400,Number(process.env.KARUNI_REDIS_CACHE_TTL_SECONDS)||21600));
 
 export async function usageCache(url,store){
  let client=null;

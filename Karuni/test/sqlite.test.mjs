@@ -82,7 +82,50 @@ test('lease recovery releases unsubmitted work but reviews uncertain upstream wo
     s.reserve(uid,'submitted','fp-2',model,10,true,null,10,null,{leaseMs:0});
     s.markUpstreamStarted(uid,'submitted',-60001);
     assert.equal(s.reapPending(0),1);assert.equal(s.history(uid)[0].state,'review');
+    assert.deepEqual(s.balanceState(uid),{available:1000,held:20,effective:980,pending:0});
     assert.equal(s.resolveReview(uid,'submitted','release'),true);assert.equal(s.account(uid).balance,1000);
+  }finally{s.close()}
+});
+
+test('authoritative usage over the requested token cap settles when covered by the hold',()=>{
+  const s=store(':memory:');
+  try{
+    const uid=s.user('invalid-usage@example.invalid','encoded-password');
+    s.adjust(uid,1000,'credit');s.sync(['upstream/invalid']);
+    const model={id:'invalid-usage',source:'upstream/invalid',name:'Invalid usage',family:'Test',description:'',input:1_000_000,output:1_000_000,maxIn:10,maxOut:10,enabled:1};s.model(model);
+    s.reserve(uid,'invalid','fp',model,10,true,null,10);
+    assert.equal(s.settle(uid,'invalid',11,1),true);
+    assert.equal(s.history(uid)[0].state,'settled');
+    assert.equal(s.account(uid).balance,988);
+  }finally{s.close()}
+});
+
+test('authoritative charge above the hold preserves a normalized review hold',()=>{
+  const s=store(':memory:');
+  try{
+    const uid=s.user('over-hold@example.invalid','encoded-password');
+    s.adjust(uid,1000,'credit');s.sync(['upstream/over-hold']);
+    const model={id:'over-hold',source:'upstream/over-hold',name:'Over hold',family:'Test',description:'',input:1_000_000,output:1_000_000,maxIn:10,maxOut:10,enabled:1};s.model(model);
+    s.reserve(uid,'over-hold','fp',model,10,true,null,10);
+    assert.equal(s.settle(uid,'over-hold',11,11),null);
+    assert.equal(s.history(uid)[0].state,'review');
+    assert.deepEqual(s.balanceState(uid),{available:1000,held:20,effective:980,pending:0});
+    assert.equal(s.resolveReview(uid,'over-hold','release'),true);
+    assert.equal(s.account(uid).balance,1000);
+  }finally{s.close()}
+});
+
+test('retention pruning caps completed request details and keeps review evidence',()=>{
+  const s=store(':memory:');
+  try{
+    const uid=s.user('retention@example.invalid','encoded-password');
+    s.adjust(uid,1000,'credit');s.sync(['upstream/retention']);
+    const model={id:'retention',source:'upstream/retention',name:'Retention',family:'Test',description:'',input:1_000_000,output:1_000_000,maxIn:1,maxOut:1,enabled:1};s.model(model);
+    for(let i=0;i<101;i++){s.reserve(uid,'done-'+i,'fp-'+i,model,1,true,null,1);assert.equal(s.settle(uid,'done-'+i,0,0),true)}
+    s.reserve(uid,'keep-review','review-fp',model,1,true,null,1);s.markUpstreamStarted(uid,'keep-review',1000);assert.equal(s.review(uid,'keep-review','test_review'),true);
+    assert.deepEqual(s.prune(90,100),{requests:1,sessions:0});
+    assert.equal(s.usageRequests(uid,{state:'settled'}).data.length,100);
+    assert.equal(s.usageRequests(uid,{state:'review'}).data.length,1);
   }finally{s.close()}
 });
 

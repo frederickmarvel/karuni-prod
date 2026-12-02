@@ -44,7 +44,7 @@ export async function streamSession(options) {
   if (active.size >= config.maxConcurrentGlobal) throw Object.assign(new Error('Too many active streams'), {code: 429, beforeUpstream: true});
   const controller = options.controller;
   const timers = new Set();
-  let usage = null, meaningful = false, completed = false, termination = 'unknown', writeChain = Promise.resolve(), resolveFinished;
+  let usage = null, meaningful = false, completed = false, termination = 'unknown', downstreamGone = downstream.destroyed || downstream.writableEnded, writeChain = Promise.resolve(), resolveFinished;
   const finished = new Promise(resolve => { resolveFinished = resolve; });
   const session = {abort: reason => controller.abort(reason), finished};
   const secretGuard = new ExactSecretGuard(privateMarkers);
@@ -57,18 +57,20 @@ export async function streamSession(options) {
   let idleTimer = null;
   timeout(controller, config.maxDurationMs, 'max_duration_timeout', timers);
 
-  const disconnected = () => {
-    if (!completed && !downstream.writableEnded) controller.abort(Object.assign(new Error('client_disconnect'), {category: 'client_disconnect'}));
-  };
+  const disconnected = () => { downstreamGone = true; };
   downstream.once('close', disconnected);
 
   const write = data => {
     writeChain = writeChain.then(async () => {
-      if (controller.signal.aborted || downstream.destroyed || downstream.writableEnded) throw controller.signal.reason || new Error('downstream_closed');
-      if (!downstream.write(data)) {
+      if (controller.signal.aborted) throw controller.signal.reason || new Error('aborted');
+      if (downstreamGone || downstream.destroyed || downstream.writableEnded) { downstreamGone = true; return; }
+      let accepted;
+      try { accepted = downstream.write(data); } catch (error) { if (downstream.destroyed || downstream.writableEnded) { downstreamGone = true; return; } throw error; }
+      if (!accepted) {
         const deadline = AbortSignal.timeout(config.backpressureTimeoutMs);
         await Promise.race([
           once(downstream, 'drain'),
+          once(downstream, 'close').then(() => { downstreamGone = true; }),
           once(deadline, 'abort').then(() => { throw Object.assign(new Error('backpressure_timeout'), {category: 'backpressure_timeout'}); }),
           once(controller.signal, 'abort').then(() => { throw controller.signal.reason || new Error('aborted'); })
         ]);
@@ -81,13 +83,15 @@ export async function streamSession(options) {
   heartbeat.unref(); timers.add(heartbeat);
 
   try {
-    downstream.writeHead(200, {
-      'Content-Type': 'text/event-stream; charset=utf-8',
-      'Cache-Control': 'no-store, no-transform',
-      'Connection': 'keep-alive',
-      'X-Accel-Buffering': 'no'
-    });
-    downstream.flushHeaders?.();
+    if (!downstreamGone) {
+      downstream.writeHead(200, {
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-store, no-transform',
+        'Connection': 'keep-alive',
+        'X-Accel-Buffering': 'no'
+      });
+      downstream.flushHeaders?.();
+    }
     const base = {id: requestId, object: 'chat.completion.chunk', created: Math.floor(Date.now() / 1000), model: publicModel};
     await store.markUpstreamStarted(accountId, billingRequestId, config.maxDurationMs);
     for await (const event of parseSSE(response.body, config)) {
@@ -118,8 +122,8 @@ export async function streamSession(options) {
     await write('data: [DONE]\n\n');
     await writeChain;
     termination = 'completed';
-    downstream.end();
-    console.info(JSON.stringify({event:'sse_complete',requestId,model:publicModel,accountId,keyId,activeStreams:active.size,termination,usageSource:'authoritative',toolCallCount:toolCalls.count,finishReasons:[...toolCalls.finishReasons],firstTokenMs:firstMeaningfulAt===null?null:firstMeaningfulAt-startedAt,durationMs:Date.now()-startedAt}));
+    if (!downstreamGone) downstream.end();
+    console.info(JSON.stringify({event:'sse_complete',requestId,model:publicModel,accountId,keyId,activeStreams:active.size,termination,clientDisconnected:downstreamGone,usageSource:'authoritative',toolCallCount:toolCalls.count,finishReasons:[...toolCalls.finishReasons],firstTokenMs:firstMeaningfulAt===null?null:firstMeaningfulAt-startedAt,durationMs:Date.now()-startedAt}));
     return {usage, meaningful};
   } catch (error) {
     termination = error?.category || controller.signal.reason?.category || 'upstream_stream_error';

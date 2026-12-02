@@ -86,3 +86,23 @@ test('stream session does not hang when upstream cancellation never settles', as
   assert.ok(Date.now() - started < 2_000, 'cancellation cleanup was bounded');
   assert.equal(reviewed, 1);
 });
+
+test('client disconnect after submission still consumes usage and settles billing', async () => {
+  const upstream = new PassThrough(), downstream = new Downstream();
+  let settlements = 0, reviews = 0;
+  const store = {
+    markUpstreamStarted: async () => true,
+    settle: async () => { settlements++; return true; },
+    review: async () => { reviews++; return true; }
+  };
+  const config = {firstTokenTimeoutMs:1000,idleTimeoutMs:1000,maxDurationMs:3000,backpressureTimeoutMs:1000,heartbeatMs:1000,maxEventBytes:4096,maxBufferBytes:4096,maxTotalBytes:16384,maxEvents:100,maxToolCallBytes:4096,maxConcurrentGlobal:5};
+  const running = streamSession({requestId:'chatcmpl_disconnected',billingRequestId:'billing-disconnected',accountId:1,keyId:2,publicModel:'kg/test',response:{body:upstream},downstream,store,config,controller:new AbortController(),exposeUsage:true,privateText:()=>false,usageLogs:{invalidate:async()=>{}}});
+  upstream.write('data: {"choices":[{"index":0,"delta":{"content":"started"},"finish_reason":null}]}\n\n');
+  await new Promise(resolve => setTimeout(resolve, 10));
+  downstream.destroy();
+  upstream.end('data: {"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}\n\ndata: {"choices":[],"usage":{"prompt_tokens":5,"completion_tokens":2,"total_tokens":7}}\n\ndata: [DONE]\n\n');
+  const result = await running;
+  assert.deepEqual(result.usage,{prompt_tokens:5,completion_tokens:2,total_tokens:7});
+  assert.equal(settlements,1);
+  assert.equal(reviews,0);
+});
