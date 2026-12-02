@@ -30,4 +30,5 @@ body.wk{--desk:#b6b5cd;--surface:#e5e4df;--paper:#f6f5ef;--ink:#171b29;--blue:#1
 .wk .support-message{margin:12px 0;border:1px solid var(--line);background:var(--paper);padding:14px}
 .wk .support-message p{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
 .wk .support-reply{background:#e0e1eb}
+.wk .support-diagnostic{margin:12px 0;border:1px solid var(--line);background:#e8e7df;padding:14px}.wk .support-diagnostic pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 var(--mono)}
 @media(max-width:600px){.wk .support-inside{padding:10px}.wk .support-table table{min-width:0}.wk .support-table tr{display:grid;gap:4px;padding:8px;border-bottom:1px solid var(--line)}.wk .support-table tr:first-child{display:none}.wk .support-table td{display:grid;grid-template-columns:minmax(70px,32%) minmax(0,1fr);align-items:center;gap:8px;padding:5px;border:0}.wk .support-table td::before{content:attr(data-label);font:11px var(--mono);color:var(--muted)}.wk .support-table td button{width:100%}}

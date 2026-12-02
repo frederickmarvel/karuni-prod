@@ -17,7 +17,7 @@
 .classic-support-body{padding:14px;font-family:Arial,Helvetica,sans-serif;min-width:0}
 .classic-support-body p,.classic-support-body label{color:#555d70;overflow-wrap:anywhere}
 .classic-support-body h3{font:bold 22px Georgia,serif;color:#17366f;margin:12px 0;overflow-wrap:anywhere}
-.classic-support-body input,.classic-support-body select{background:#f6f5ef;color:#171b29;border:1px solid #858697;border-radius:0;min-height:44px;font-size:16px;max-width:100%}
+.classic-support-body input,.classic-support-body select,.classic-support-body textarea{box-sizing:border-box;background:#f6f5ef;color:#171b29;border:1px solid #858697;border-radius:0;min-height:44px;font-size:16px;max-width:100%;width:100%;padding:8px}
 .classic-support-body button{background:#e5e4df;color:#171b29;border:2px solid;border-color:#fff #65677e #65677e #fff;border-radius:0;min-height:44px;white-space:normal;overflow-wrap:anywhere;font:600 12px ui-monospace,monospace}
 .classic-support-body button:active{border-color:#65677e #fff #fff #65677e}
 .classic-support-body button:focus-visible,.classic-support-body input:focus-visible,.classic-support-body select:focus-visible{outline:3px solid #1a57cc}
@@ -26,4 +26,5 @@
 .classic-support-queue,.classic-support-detail{background:#f6f5ef;border:1px solid #858697;padding:12px;min-width:0}
 .classic-support-queue button{display:block;width:100%;text-align:left;margin:5px 0}
 .classic-support-detail pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#171b29;background:#e0e1eb;border:1px solid #858697;padding:10px}
+.classic-support-detail form{border-top:1px solid #858697;margin-top:14px;padding-top:10px}.classic-support-detail form label{display:grid;gap:4px;margin:8px 0}.classic-support-detail input[type=hidden]{display:none}.classic-ticket-message.private pre{background:#fff0bd;border-style:dashed}.classic-ticket-message.private h4{color:#724f00}
 @media(max-width:800px){.classic-support-grid{grid-template-columns:minmax(0,1fr)}.classic-support-body{padding:8px}}

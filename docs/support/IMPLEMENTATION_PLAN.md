@@ -28,4 +28,11 @@ Current backend has one note per ticket, statuses open/investigating/resolved/cl
 Reuse workspace.css tokens: desk #b6b5cd, surface #e5e4df, paper #f6f5ef, ink #171b29, blue #17366f, deep #101f42, line #858697, muted #555d70, green #d8e6a8. Georgia headings, Arial body, monospace metadata, beveled borders and small hard shadows. Keep existing workspace shell and admin authorization. Do not restyle unrelated admin sections. No mock operational data.
 
 ## Validation status
-Repository source reviewed; runtime/browser/database tests still required. No production changes authorized.
+Implementation completed on the feature branch on 2026-12-02. The legacy schema
+is preserved and migrated additively; threaded customer/admin replies, private
+notes, priority/category/assignment, diagnostics, durable notifications, and
+optional zero-customer-charge AI support are implemented. Core, isolated
+PostgreSQL, deployment-preflight, Compose-config, and Chromium responsive tests
+pass. See `DEPLOYMENT_AND_TESTING.md` for exact results, security findings,
+migration/rollback procedure, and optional integration configuration. No
+production changes are authorized or performed.
