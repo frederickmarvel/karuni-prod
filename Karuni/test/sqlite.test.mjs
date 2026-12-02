@@ -200,6 +200,29 @@ test('QRIS payment settlement is idempotent and applies referral commission',()=
   }
 });
 
+test('marketing outbox deduplicates milestones and classifies confirmed top-ups',()=>{
+  const s=store(':memory:');
+  try{
+    const uid=s.user('marketing@example.invalid','password');
+    s.saveAttribution(uid,{gclid:'click-123'});
+    assert.deepEqual(s.pendingMarketingEvents(uid).map(x=>x.kind),['signup']);
+    s.key(uid,'first');s.key(uid,'second');
+    assert.deepEqual(new Set(s.pendingMarketingEvents(uid).map(x=>x.kind)),new Set(['signup','first_api_key']));
+    s.createPaymentOrder({reference:'krq_first',uid,amountIdr:15_000,credits:15_000});
+    s.activatePaymentOrder({reference:'krq_first',transactionId:'trx_first',qrUrl:'https://link.belibayar.id/first.png',expiredAt:2_000_000_000});
+    s.settlePayment({reference:'krq_first',transactionId:'trx_first',amountIdr:15_000,status:'paid',rateBps:0});
+    s.settlePayment({reference:'krq_first',transactionId:'trx_first',amountIdr:15_000,status:'paid',rateBps:0});
+    s.createPaymentOrder({reference:'krq_repeat',uid,amountIdr:20_000,credits:20_000});
+    s.activatePaymentOrder({reference:'krq_repeat',transactionId:'trx_repeat',qrUrl:'https://link.belibayar.id/repeat.png',expiredAt:2_000_000_000});
+    s.settlePayment({reference:'krq_repeat',transactionId:'trx_repeat',amountIdr:20_000,status:'paid',rateBps:0});
+    const events=s.pendingMarketingEvents(uid),topups=events.filter(x=>x.kind.endsWith('topup'));
+    assert.deepEqual(topups.map(x=>({kind:x.kind,value:x.valueIdr})).sort((a,b)=>a.value-b.value),[{kind:'first_topup',value:15_000},{kind:'repeat_topup',value:20_000}]);
+    assert.equal(new Set(events.map(x=>x.transactionId)).size,events.length);
+    s.acknowledgeMarketingEvents(uid,events.map(x=>x.id));
+    assert.deepEqual(s.pendingMarketingEvents(uid),[]);
+  }finally{s.close()}
+});
+
 test('master admin can create a non-master administrator',()=>{
   const s=store(':memory:');
   try{

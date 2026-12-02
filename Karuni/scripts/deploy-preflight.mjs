@@ -20,6 +20,11 @@ if(origin.pathname!=='/'||origin.search||origin.hash)throw Error('KARUNI_ORIGIN 
 if(!upstream.pathname.replace(/\/$/,'').endsWith('/v1'))throw Error('KARUNI_UPSTREAM_URL must end in /v1');
 if(upstream.protocol!=='https:'&&env.KARUNI_ALLOW_INSECURE_UPSTREAM!=='true')throw Error('HTTP upstream requires KARUNI_ALLOW_INSECURE_UPSTREAM=true');
 if(env.KARUNI_GOOGLE_CLIENT_ID&&!/^[\w.-]+\.apps\.googleusercontent\.com$/.test(env.KARUNI_GOOGLE_CLIENT_ID))throw Error('KARUNI_GOOGLE_CLIENT_ID is invalid');
+if(env.GOOGLE_ADS_ID&&!/^AW-\d{5,20}$/.test(env.GOOGLE_ADS_ID))throw Error('GOOGLE_ADS_ID is invalid');
+if(env.GOOGLE_ANALYTICS_ID&&!/^G-[A-Z0-9]{4,20}$/.test(env.GOOGLE_ANALYTICS_ID))throw Error('GOOGLE_ANALYTICS_ID is invalid');
+for(const name of ['GOOGLE_ADS_TOPUP_LABEL','GOOGLE_ADS_FIRST_TOPUP_LABEL','GOOGLE_ADS_SIGNUP_LABEL'])if(env[name]&&!/^[A-Za-z0-9_-]{1,100}$/.test(env[name]))throw Error(`${name} is invalid`);
+if(!env.GOOGLE_ADS_ID&&['GOOGLE_ADS_TOPUP_LABEL','GOOGLE_ADS_FIRST_TOPUP_LABEL','GOOGLE_ADS_SIGNUP_LABEL'].some(name=>env[name]))throw Error('GOOGLE_ADS_ID is required when a conversion label is configured');
+if(env.KARUNI_SEO_LASTMOD&&!/^\d{4}-\d{2}-\d{2}$/.test(env.KARUNI_SEO_LASTMOD))throw Error('KARUNI_SEO_LASTMOD must be YYYY-MM-DD');
 if(!['','true','false'].includes(env.KARUNI_SUPPORT_AI_ENABLED||''))throw Error('KARUNI_SUPPORT_AI_ENABLED must be true or false');
 if(env.KARUNI_SUPPORT_AI_ENABLED==='true'&&!env.KARUNI_SUPPORT_AI_MODEL)throw Error('KARUNI_SUPPORT_AI_MODEL is required when support AI is enabled');
 if(Boolean(env.KARUNI_SUPPORT_EMAIL_API_KEY)!==Boolean(env.KARUNI_SUPPORT_EMAIL_FROM))throw Error('Support email key and sender must be configured together');

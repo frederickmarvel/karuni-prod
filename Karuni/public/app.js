@@ -39,7 +39,7 @@ function wire(){
  $('login').onsubmit=safe(async e=>{await api('/api/login',fields(e));e.target.reset();await account()});
  $('register').onclick=safe(async()=>{const f=$('login');if(!f.reportValidity())return;await api('/api/register',Object.fromEntries(new FormData(f)));f.reset();await account()});
  $('logout').onclick=safe(async()=>{await api('/api/logout',{});location.replace('/login')});
- $('create-key').onsubmit=safe(async e=>{const r=await api('/api/key',fields(e));text('new-key','Copy your key now. It will not be shown again:\n'+r.key);$('new-key').hidden=false;e.target.reset();await account()});
+ $('create-key').onsubmit=safe(async e=>{const r=await api('/api/key',fields(e));window.KaruniTracking?.flush?.();text('new-key','Copy your key now. It will not be shown again:\n'+r.key);$('new-key').hidden=false;e.target.reset();await account()});
  $('sync').onclick=safe(async()=>{const r=await api('/api/admin/sync',{});await admin();status(`${r.count} models checked`)});
  $('model').onsubmit=safe(async e=>{await api('/api/admin/model',JSON.parse(fields(e).value));await admin();status('Settings saved')});
  $('adjust').onsubmit=safe(async e=>{const b=fields(e);if(!b.reason?.trim()||!b.password)throw Error('Reason and password are required');const r=await api('/api/admin/adjust',{uid:Number(b.uid),delta:Number(b.delta),ref:b.ref,reason:b.reason.trim(),password:b.password});e.target.elements.password.value='';status(r.applied?'Adjustment applied':'Reference already recorded')});
