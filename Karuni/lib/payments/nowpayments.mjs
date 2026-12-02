@@ -63,6 +63,7 @@ export function verifyIpn(raw,signature,secret=config().ipnSecret){
 
 export function classifySettlement(order,payment,nowEpoch=Math.floor(Date.now()/1000)){
  if(payment.orderId!==order.reference||payment.paymentId!==String(order.transactionId)||payment.payCurrency!==order.payCurrency||payment.priceCurrency!=='idr'||compareDecimals(payment.priceAmount,String(order.invoiceAmountIdr))!==0)return {status:'review',reason:'authoritative_payment_conflict'};
+ if(payment.status==='refunded')return {status:'refunded',reason:null};
  const amountComparison=compareDecimals(payment.actuallyPaid,order.expectedPayAmount),toleranceBps=config().underpaymentToleranceBps;
  if(amountComparison<0&&decimalRatioBps(payment.actuallyPaid,order.expectedPayAmount)<10000-toleranceBps)return {status:payment.status==='expired'?'review':'partially_paid',reason:'underpaid'};
  if(amountComparison>0)return {status:'review',reason:'overpaid'};

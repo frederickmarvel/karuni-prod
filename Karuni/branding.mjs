@@ -10,4 +10,15 @@ safe.add('Invalid administrator credentials');
 safe.add('QRIS checkout is awaiting merchant credentials');
 safe.add('QRIS payment could not be created. Please check the amount and try again.');
 safe.add('Enter an amount from Rp 1,000 to Rp 100,000,000');
+for(const message of [
+ 'Refresh your promotion quote','Invalid quote','Campaign changed. Reload before saving.',
+ 'Campaign is archived','Campaign has already ended','Campaign must offer a positive bonus',
+ 'Scheduling requires a future start','Campaign code already exists','Campaign not found',
+ 'Invalid campaign name or code','Only top-up bonuses can be published','Campaign currency must be IDR','Invalid description',
+ 'Use a timestamp with a timezone','End must follow start','Invalid priority or tier match',
+ 'Invalid campaign limit','Invalid promotional credit expiration','Invalid deposit range','Invalid audience','Invalid payment methods',
+ 'Invalid campaign options','Enter between 1 and 50 tiers','Invalid deposit tier','Duplicate deposit tiers',
+ 'Invalid simulation assumptions','Promotions require PostgreSQL','Credit conversion unavailable',
+ 'Payment is not settled','No promotion redemption to reverse','Invalid payment reference','Invalid deposit or method'
+])safe.add(message);
 export function publicError(e){const m=typeof e?.message==='string'?e.message:'';if(Number.isInteger(e?.code)&&safe.has(m))return {message:m};return {message:errors[e?.code]??'Karuni is temporarily unavailable. Please try again.'};}

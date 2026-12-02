@@ -20,13 +20,13 @@ async function home(){
  const box=$('catalog');box.replaceChildren();
  if(!models.length)empty(box,'No models published yet','Models appear here once they are available on Karuni.');
  else{const head=el('div','trow thead');for(const h of ['Model','Developer','Input / 1M','Output / 1M'])head.append(el('span','',h));box.append(head);
-  for(const m of models){const row=el('div','trow'),name=el('div');name.append(el('strong','',m.name),el('small','',m.id));row.append(name,el('span','fam',m.family),el('span','num','Rp '+fmt.format(m.input/1e6)),el('span','num','Rp '+fmt.format(m.output/1e6)));box.append(row)}}
+  for(const m of models){const row=el('div','trow'),name=el('div');name.append(el('strong','',m.name),el('small','',m.id));row.append(name,el('span','fam',m.family),el('span','num',fmt.format(m.input/1e6)+' credits'),el('span','num',fmt.format(m.output/1e6)+' credits'));box.append(row)}}
  text('snippet',snippet(models[0]?.id||'MODEL_ID'));
  $('copy-code').onclick=safe(async()=>{await navigator.clipboard.writeText($('snippet').textContent);status('Copied to clipboard')});
 }
 async function account(){
  let a;try{a=await api('/api/account')}catch{$('login').hidden=false;$('account').hidden=true;$('admin').hidden=true;return}
- if(path==='/dashboard'){await (await import('/workspace.js')).mount(a);return}
+ if(path==='/dashboard'){await (await import('/workspace.js?v=7')).mount(a);return}
  $('login').hidden=true;$('account').hidden=false;text('console-title','Dashboard');
  text('balance',`${a.email} · Available Balance: ${fmt.format(a.balance/1e6)} credits`);$('admin-link').hidden=!['admin','master'].includes(a.role);
  list($('keys'),a.keys,['No API keys yet','Create your first key to get started.'],(r,k)=>{r.append(el('span','',`${k.name}`),el('small','',`${k.prefix}… · ${k.active?'active':'revoked'}`));if(k.active){const b=el('button','btn ghost','Revoke');b.type='button';b.onclick=safe(async()=>{await api('/api/revoke',{id:k.id});await account()});r.append(b)}});

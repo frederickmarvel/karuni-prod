@@ -1,0 +1,30 @@
+#promotions, #inflora-pricing { margin-block: 2rem; }
+#promotions .window { margin-block: 1.5rem; }
+.promo-cards, .promo-models, .promo-fields, .promo-filters, .promo-admin {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
+}
+.promo-card, .promo-ticket, #promotions-admin .promo-window {
+  min-width: 0;
+  border: 2px solid currentColor;
+  box-shadow: 4px 4px 0 currentColor;
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+.promo-ticket { margin-bottom: 1.5rem; }
+.promo-card.featured { border-width: 3px; }
+.promo-card .rate { font-family: monospace; font-size: 1.4rem; }
+.promo-filters { margin-bottom: 1rem; }
+.promo-filters input, .promo-filters select, #promotions-admin input, #promotions-admin textarea { max-width: 100%; }
+#promotions-admin .promo-fields label, .promo-filters label { display: grid; gap: .3rem; }
+#promotions-admin .promo-editor-row { display: flex; flex-wrap: wrap; gap: .7rem; align-items: end; margin-block: .5rem; }
+#promotions-admin .promo-editor-row input[type=number] { width: 8rem; }
+#promotions-admin .promo-bar { padding: .6rem; background: #162755; color: white; font-family: monospace; }
+#promotions-admin .promo-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: 1rem; }
+#inflora-compare[hidden], #inflora-nav[hidden] { display: none; }
+.classic-public .showcase .chips { min-width: 0; max-width: 100%; }
+@media (max-width: 900px) {
+  .classic-public .showcase .chips { margin-inline: 0; flex-basis: auto; }
+}
+.classic-public .connection-row code { min-width: 0; overflow-wrap: anywhere; }
