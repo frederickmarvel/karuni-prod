@@ -16,8 +16,8 @@ async function home(){
  const box=$('catalog');box.replaceChildren();
  if(!models.length)empty(box,'No models published yet','Models appear here once they are available on Karuni.');
  else{const head=el('div','trow thead');for(const h of ['Model','Developer','Input / 1M','Output / 1M'])head.append(el('span','',h));box.append(head);
-  for(const m of models){const row=el('div','trow'),name=el('div');name.append(el('strong','',m.name),el('small','',m.id));row.append(name,el('span','fam',m.family),el('span','num','Rp '+fmt.format(m.input/1e6)),el('span','num','Rp '+fmt.format(m.output/1e6)));box.append(row)}}
- text('snippet',snippet(models[0]?.id||'MODEL_ID'));
+  for(const m of models.filter(m=>!/saycol/i.test(m.id+' '+m.name))){const row=el('div','trow'),name=el('div');name.append(el('strong','',m.name),el('small','',m.id));row.append(name,el('span','fam',m.family),el('span','num','Rp '+fmt.format(m.input/1e6)),el('span','num','Rp '+fmt.format(m.output/1e6)));box.append(row)}}
+ text('snippet',snippet(models.find(m=>!/saycol/i.test(m.id+' '+m.name))?.id||'MODEL_ID'));
  $('copy-code').onclick=safe(async()=>{await navigator.clipboard.writeText($('snippet').textContent);status('Copied to clipboard')});
 }
 async function account(){

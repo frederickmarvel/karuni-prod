@@ -1,0 +1,1 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {tiers,quote} from '../public/pricing-offer.mjs';test('planned Inflora amounts and effective discount',()=>{assert.deepEqual(tiers.map(t=>quote(t).total),[10100,25750,52500,110000,280000,575000,1200000]);assert.equal(quote(tiers[6]).bonus,200000);assert.ok(Math.abs(1-quote(tiers[6]).factor-1/6)<1e-10)});
