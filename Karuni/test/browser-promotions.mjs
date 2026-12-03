@@ -15,6 +15,7 @@ async function capture(page, name, width=1440) {
   if (!screenshotDir) return;
   await mkdir(screenshotDir, {recursive:true});
   await page.setViewportSize({width,height:960});
+  await page.locator('#karuni-loading').waitFor({state:'detached'});
   await page.screenshot({path:screenshotDir+'/'+name+'.png', animations:'disabled'});
 }
 const checked = async (page, width, label) => {

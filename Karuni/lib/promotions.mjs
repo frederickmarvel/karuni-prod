@@ -7,7 +7,7 @@ export const seed = {
   name: 'Inflora Launch Bonus', code: 'INFLORA_LAUNCH', type: 'TOPUP_BONUS', currency: 'IDR',
   description: 'More AI. More possibilities. Same deposit.', internalDescription: '',
   starts: null, ends: null, priority: 0, match: 'exact', cap: 200000,
-  minimum: null, maximum: null, perUser: null, totalLimit: null, budget: null, creditExpiryDays: null,
+  minimum: null, maximum: null, perUser: null, perUserBonus: null, totalLimit: null, budget: null, creditExpiryDays: null,
   audience: 'all', selectedUsers: [], methods: ['qris', 'crypto'],
   referralCompatible: false, visible: true, landing: true, pricing: true, topup: true,
   tiers: [[10000, 100], [25000, 300], [50000, 500], [100000, 1000],
@@ -35,7 +35,7 @@ export function configuration(input) {
   }
   require(!c.starts || !c.ends || c.starts < c.ends, 'End must follow start');
   require(integer(c.priority, -10000, 10000) && ['exact', 'threshold'].includes(c.match), 'Invalid priority or tier match');
-  for (const key of ['cap', 'minimum', 'maximum', 'perUser', 'totalLimit', 'budget']) {
+  for (const key of ['cap', 'minimum', 'maximum', 'perUser', 'perUserBonus', 'totalLimit', 'budget']) {
     require(c[key] === null || integer(c[key], key === 'cap' ? 0 : 1, key === 'budget' ? 1e14 : 1e8), 'Invalid campaign limit');
   }
   require(c.creditExpiryDays === null || integer(c.creditExpiryDays, 1, 3650), 'Invalid promotional credit expiration');

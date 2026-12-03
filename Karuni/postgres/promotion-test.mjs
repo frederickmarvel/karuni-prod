@@ -29,6 +29,11 @@ try {
   assert.equal((await award(a)).bonusIdr,0);
   campaign = await modify(campaign,'edit',{...campaign.config,budget:100,perUser:1});
   campaign = await modify(campaign,'activate');
+  campaign = await modify(campaign,'edit',{...campaign.config,visible:false});
+  assert.deepEqual(await promotions.publicList(),[]);
+  assert.equal((await award(a)).bonusIdr,0,'unpublished campaigns cannot issue new quotes');
+  campaign = await modify(campaign,'edit',{...campaign.config,visible:true,pricing:false});
+  assert.deepEqual(await promotions.publicList('pricing'),[]);
   assert.equal((await promotions.publicList())[0].packages.length,1,'public display respects remaining budget');
   const [qa,qb] = await Promise.all([award(a),award(b)]);
   assert.equal(qa.bonusIdr,100);
@@ -48,8 +53,13 @@ try {
   const results = await Promise.all([win.settle(),win.settle()]);
   assert.equal(results.filter(result=>result.applied).length,1);
   assert.equal((await s.account(winner)).balance,idrToMicroCredits(10100,rate));
+  assert.equal((await s.paymentOrders(winner)).find(order => order.reference === win.reference).bonusIdr,100);
   assert.equal((await promotions.analytics(campaign.id,null,null)).bonusIdr,100);
-  campaign = await modify(campaign,'edit',{...campaign.config,budget:null,cap:200000});
+  campaign = await modify(campaign,'edit',{...campaign.config,budget:null,cap:200000,perUser:null,perUserBonus:100});
+  campaign = await modify(campaign,'activate');
+  assert.equal((await award(winner)).bonusIdr,0,'settled award counts against the personal bonus cap');
+  assert.equal((await award(loser)).bonusIdr,100,'another customer retains their individual allowance');
+  campaign = await modify(campaign,'edit',{...campaign.config,perUser:1,perUserBonus:null});
   campaign = await modify(campaign,'activate');
   assert.equal((await award(winner)).bonusIdr,0,'settled redemption counts against per-user limit');
   assert.equal((await award(loser)).bonusIdr,100);

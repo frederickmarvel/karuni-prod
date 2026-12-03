@@ -110,10 +110,12 @@ function editor() {
   add('audience','Audience','select',c.audience,{all:'All users',first:'First deposit',returning:'Returning users',selected:'Selected users'});
   add('selectedUsers','Selected account IDs (comma-separated)','text',c.selectedUsers?.join(',') ?? '');
   const limits = {priority:'Priority',cap:'Bonus cap (IDR)',minimum:'Minimum deposit (IDR)',maximum:'Maximum deposit (IDR)',
-    perUser:'Redemptions per user',totalLimit:'Total redemptions',budget:'Bonus budget (IDR)',creditExpiryDays:'Credit expiration (days, optional)'};
+    perUser:'Redemptions per user',perUserBonus:'Bonus cap per user (IDR)',totalLimit:'Total redemptions',budget:'Bonus budget (IDR)',creditExpiryDays:'Credit expiration (days, optional)'};
   for (const [key,label] of Object.entries(limits)) add(key,label,'number');
   for (const [key,label] of Object.entries({visible:'Publish offer',landing:'Show on landing page',pricing:'Show on pricing page',
-    topup:'Show top-up presets',referralCompatible:'Allow with referral commission'})) add(key,label,'checkbox');
+    topup:'Show top-up presets',referralCompatible:'Allow with referral commission'})) {
+    add(key,label,'checkbox',key === 'pricing' ? c.pricing ?? c.landing : c[key]);
+  }
   add('qris','QRIS','checkbox',c.methods.includes('qris'));
   add('crypto','Cryptocurrency','checkbox',c.methods.includes('crypto'));
   const tierHost = el('div'), tierReaders = new Map();

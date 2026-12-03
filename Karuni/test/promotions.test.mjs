@@ -39,5 +39,6 @@ test('Planning assumptions reproduce the seven launch examples', () => {
   const rows = simulate(configuration(seed));
   assert.deepEqual(rows.map(t => t.hpp),[294,749,1528,3201,8148,16733,34920]);
   assert.deepEqual(rows.map(t => t.contribution),[9606,24001,47972,95799,239352,478267,955080]);
+  assert.equal(simulate(seed,{tokenCostIdrPerMillion:100}).at(-1).hpp,1200);
   assert.throws(() => simulate(seed,{feeBps:-1}),{code:400});
 });

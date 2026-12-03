@@ -68,7 +68,8 @@ export async function promotionStore({q, get, all, tx, lock, ok, credit, audit})
   const candidates = () => all("SELECT * FROM promotions WHERE status IN ('active','scheduled') ORDER BY (config->>'priority')::int DESC,id");
   const firstDeposit = async uid => !(await get('SELECT 1 FROM deposits WHERE uid=$1 LIMIT 1', uid));
   const usage = (id, uid) => get(`SELECT count(*)::bigint total, count(*) FILTER (WHERE p.uid=$2)::bigint personal,
-    coalesce(sum(p.bonus_idr),0)::bigint bonus
+    coalesce(sum(p.bonus_idr),0)::bigint bonus,
+    coalesce(sum(p.bonus_idr) FILTER (WHERE p.uid=$2),0)::bigint AS personal_bonus
     FROM promotion_quotes p LEFT JOIN promotion_redemptions r ON r.quote_id=p.id
     WHERE p.promotion_id=$1 AND ((r.quote_id IS NOT NULL AND r.reversed_at IS NULL) OR
       (r.quote_id IS NULL AND p.reserved_until>clock_timestamp()))`, id, uid);
@@ -82,7 +83,7 @@ export async function promotionStore({q, get, all, tx, lock, ok, credit, audit})
       WHERE p.uid=$1 AND p.reserved_until>clock_timestamp() AND r.config->>'audience'='first' LIMIT 1`, uid)) return null;
     const used = await usage(row.id, uid);
     if (used.personal >= (c.perUser ?? Infinity) || used.total >= (c.totalLimit ?? Infinity)) return null;
-    return {config: c, remaining: (c.budget ?? Infinity)-used.bonus};
+    return {config: c, remaining: Math.min((c.budget ?? Infinity)-used.bonus, (c.perUserBonus ?? Infinity)-used.personal_bonus)};
   }
 
   function qualifyingAward(campaign, amount) {

@@ -13,7 +13,7 @@ export async function renderPayments({host,api,make,btn,fmt,checkout}){
  const capabilities=await cryptoRequest('checkout/crypto/capabilities').catch(()=>({enabled:false,networks:[],reasons:['unavailable'],minTopupIdr:100000,maxTopupIdr:10000000,bufferBps:300}));
  const packages=await api('promotions/packages').catch(()=>({qris:[],crypto:[]}));
  const amounts=[...new Set([...packages.qris,...packages.crypto].map(tier=>tier.amount)
-  .concat(10000,25000,50000,100000,250000,500000,1000000))].sort((a,b)=>a-b);
+  .concat(10000,50000,100000))].sort((a,b)=>a-b);
  const selected=Number(new URLSearchParams(location.search).get('deposit'));
  const draft={method:'qris',activeReference:null,orders:checkout.orders.filter(visibleOrder),quote:null,quoteTimer:null,idempotencyKey:null};
  let ordersRevision=0;
