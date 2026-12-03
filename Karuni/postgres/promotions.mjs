@@ -16,9 +16,9 @@ export async function promotionStore({q, get, all, tx, lock, ok, credit, audit})
 
   const list = async () => (await all('SELECT * FROM promotions ORDER BY id DESC'))
     .map(row => ({...row, effectiveStatus: effectiveStatus(row)}));
-  async function publicList() {
+  async function publicList(page = 'landing') {
     const rows = (await candidates()).filter(row => effectiveStatus(row) === 'active' &&
-      row.config.visible && row.config.landing && row.config.audience !== 'selected');
+      row.config.visible && (page === 'pricing' ? row.config.pricing ?? row.config.landing : row.config.landing) && row.config.audience !== 'selected');
     const result = [];
     for (const row of rows) {
       const used = await usage(row.id, 0);
@@ -74,7 +74,7 @@ export async function promotionStore({q, get, all, tx, lock, ok, credit, audit})
       (r.quote_id IS NULL AND p.reserved_until>clock_timestamp()))`, id, uid);
   async function eligibleCampaign(row, uid, method, first) {
     const c = row.config;
-    if (effectiveStatus(row) !== 'active' || !c.methods.includes(method) ||
+    if (effectiveStatus(row) !== 'active' || !c.visible || !c.methods.includes(method) ||
       (c.audience === 'first' && !first) ||
       (c.audience === 'returning' && first) || (c.audience === 'selected' && !c.selectedUsers.includes(uid))) return null;
     if (c.audience === 'first' && await get(`SELECT 1 FROM promotion_quotes p JOIN promotion_revisions r

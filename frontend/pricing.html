@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AI Model Pricing — Karuni AI</title>
+  <meta name="description" content="Compare published Karuni input and output token rates and available credit bonuses.">
+  <link rel="canonical" href="https://karuni.app/pricing">
+  <link rel="stylesheet" href="/pricing.css">
+  <script type="module" src="/pricing.mjs"></script>
+</head>
+<body class="pricing-page">
+  <header class="mast">
+    <a class="brand" href="/">◈ Karuni</a>
+    <nav aria-label="Main"><a href="/models">Models</a><a href="/pricing" class="active" aria-current="page">Pricing</a><a href="/docs">Documentation</a></nav>
+    <a class="btn primary" href="/dashboard">Sign in ↗</a>
+  </header>
+  <div id="kp-marquee" class="kp-marquee" hidden>
+    <div class="kp-track"><span id="kp-message"></span><span id="kp-repeat" aria-hidden="true"></span></div>
+  </div>
+  <main class="stack">
+    <section class="window">
+      <div class="bar">PAY AS YOU GO</div>
+      <div class="inside hero">
+        <div><h1>AI model pricing</h1><p>Compare published input and output rates.</p>
+          <div class="actions"><a class="btn primary" href="#catalog">Compare models ↓</a><a class="btn" href="/dashboard#top-up">Top up ↗</a></div>
+        </div>
+        <div id="kp-ticket" class="kp-ticket" hidden>
+          <h2 id="kp-name"></h2><p id="kp-description"></p>
+          <div id="kp-animated" class="kp-big" aria-hidden="true"></div>
+          <p id="kp-animated-text" aria-hidden="true"></p>
+          <div class="kp-meter" aria-hidden="true"><span id="kp-meter"></span></div>
+          <button id="kp-pause" type="button" aria-pressed="false">Pause animation</button>
+        </div>
+      </div>
+    </section>
+    <section class="window" id="offers" hidden>
+      <div class="bar">DEPOSIT PACKAGES</div>
+      <div class="inside">
+        <h2>Choose a top-up</h2>
+        <div class="kp-tiers" id="kp-tiers"></div>
+        <div class="kp-receipt" id="kp-receipt" aria-live="polite"></div>
+        <p id="kp-terms" class="caption"></p>
+        <a class="btn primary" id="kp-checkout" href="/dashboard#top-up">Continue to top-up ↗</a>
+      </div>
+    </section>
+    <section class="window" id="catalog">
+      <div class="bar">MODEL PRICE DIRECTORY</div>
+      <div class="inside">
+        <h2>Find your model</h2>
+        <div class="tools">
+          <input id="kp-search" type="search" aria-label="Search models" placeholder="Search models or providers">
+          <select id="kp-provider" aria-label="Provider"><option value="">All providers</option></select>
+          <select id="kp-sort" aria-label="Sort by price">
+            <option value="">Catalog order</option><option value="input">Lowest input price</option><option value="output">Lowest output price</option>
+          </select>
+        </div>
+        <p id="kp-status" role="status">Loading published catalog…</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Model pricing per million tokens">
+          <table><thead><tr><th scope="col">Model</th><th scope="col">Provider</th><th scope="col">Input / 1M tokens</th><th scope="col">Output / 1M tokens</th></tr></thead><tbody id="kp-rows"></tbody></table>
+        </div>
+        <p id="kp-effective-note" class="caption" hidden>Effective rates assume you use the full balance. Published rates apply to each API request.</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

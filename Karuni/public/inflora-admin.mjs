@@ -88,7 +88,7 @@ document.querySelector('[data-tab="promotions-admin"]').addEventListener('click'
 function editor() {
   pane.replaceChildren();
   const row = current, c = row?.config ?? {methods: ['qris','crypto'], audience: 'all', match: 'exact',
-    visible: true, landing: true, topup: true, priority: 0, tiers: []};
+    visible: true, landing: true, pricing: true, topup: true, priority: 0, tiers: []};
   const columns = grid(pane, 'promo-admin');
   const config = windowPanel('Campaign settings and bonus tiers');
   const settings = grid(config);
@@ -112,7 +112,7 @@ function editor() {
   const limits = {priority:'Priority',cap:'Bonus cap (IDR)',minimum:'Minimum deposit (IDR)',maximum:'Maximum deposit (IDR)',
     perUser:'Redemptions per user',totalLimit:'Total redemptions',budget:'Bonus budget (IDR)',creditExpiryDays:'Credit expiration (days, optional)'};
   for (const [key,label] of Object.entries(limits)) add(key,label,'number');
-  for (const [key,label] of Object.entries({visible:'Public visibility',landing:'Show on landing page',
+  for (const [key,label] of Object.entries({visible:'Publish offer',landing:'Show on landing page',pricing:'Show on pricing page',
     topup:'Show top-up presets',referralCompatible:'Allow with referral commission'})) add(key,label,'checkbox');
   add('qris','QRIS','checkbox',c.methods.includes('qris'));
   add('crypto','Cryptocurrency','checkbox',c.methods.includes('crypto'));
@@ -140,7 +140,7 @@ function editor() {
       methods:['qris','crypto'].filter(key=>fields[key].checked),tiers:[...tierReaders.values()].map(fn=>fn())};
     for (const key of Object.keys(limits)) payload[key] = value(key) ? Number(value(key)) : null;
     for (const key of ['starts','ends']) payload[key] = value(key) ? value(key) + '+07:00' : null;
-    for (const key of ['visible','landing','topup','referralCompatible']) payload[key] = fields[key].checked;
+    for (const key of ['visible','landing','pricing','topup','referralCompatible']) payload[key] = fields[key].checked;
     return payload;
   }
   const password = field('Confirm password','password');
@@ -167,7 +167,7 @@ function editor() {
     mutate('Duplicate as draft','duplicate',()=>({config:{name:copyName.input.value,code:copyCode.input.value}}));
   }
   const simulator = windowPanel('Profitability simulator · Admin only');
-  simulator.append(el('p','Planning estimates in IDR.'));
+  simulator.append(el('p','Planning estimates in IDR. Use a percentage of utilized credit or enter a hypothetical upstream cost per million tokens.'));
   const inputs=grid(simulator), outputs=el('div');
   const assumptions = {};
   for(const [key,label,defaultValue] of [
@@ -178,10 +178,17 @@ function editor() {
     inputs.append(f.wrapper);
     assumptions[key]=f.input;
   }
+  const tokenCost = field('Assumed upstream cost per million tokens (IDR)', 'number');
+  tokenCost.input.placeholder = '100';
+  const tokenVolume = field('Expected tokens per Rp100,000 utilized credit', 'number', 1000000);
+  inputs.append(tokenCost.wrapper, tokenVolume.wrapper);
   simulator.append(button('Preview and simulate',async()=>{
     const draft=read();
-    const data=await rpc('/simulate',{config:draft,assumptions:Object.fromEntries(Object.entries(assumptions)
-      .map(([key,input])=>[key,key.endsWith('Bps')?Math.round(Number(input.value)*100):Number(input.value)]))});
+    const values = Object.fromEntries(Object.entries(assumptions)
+      .map(([key,input])=>[key,key.endsWith('Bps')?Math.round(Number(input.value)*100):Number(input.value)]));
+    values.tokenCostIdrPerMillion = tokenCost.input.value === '' ? null : Number(tokenCost.input.value);
+    values.tokensPer100kCredit = Number(tokenVolume.input.value);
+    const data=await rpc('/simulate',{config:draft,assumptions:values});
     const preview=el('section',null,'promo-ticket');
     preview.append(el('h4',draft.name),el('p',draft.description));
     const cards=grid(preview,'promo-cards');

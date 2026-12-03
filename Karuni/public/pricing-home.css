@@ -1,0 +1,9 @@
+#promotions .kp-marquee{overflow:hidden;background:#d8e6a8;color:#101f42}
+#promotions .kp-track{display:flex;width:max-content;animation:inflora-scroll 24s linear infinite}
+#promotions .kp-track span{white-space:nowrap;padding:8px 32px 8px 8px}
+#promotions .kp-paused .kp-track{animation-play-state:paused}
+#promotions progress{margin-inline:8px;max-width:100%}
+@keyframes inflora-scroll{to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){#promotions .kp-track{animation:none}}
+.classic-public .classic-main{grid-template-columns:minmax(0,1fr)}
+#promotions .kp-marquee{min-width:0;max-width:100%}

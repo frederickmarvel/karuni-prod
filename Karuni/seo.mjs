@@ -3,6 +3,7 @@ const SITE='https://karuni.app';
 const ROUTES={
  '/':{title:'Karuni AI — One API. Every Model.',description:'Access leading AI models through one unified API with transparent IDR pricing, usage-based billing, and an OpenAI-compatible interface.'},
  '/models':{title:'AI Models and API Pricing — Karuni AI',description:'Compare AI models available through Karuni’s unified API, with transparent input and output pricing for developers.'},
+ '/pricing':{title:'AI Model Pricing — Karuni AI',description:'Compare published input and output token rates in IDR and see available credit bonuses.'},
  '/docs':{title:'Karuni AI API Documentation — Quick Start',description:'Connect to Karuni’s OpenAI-compatible API, create an API key, and send your first AI model request.'},
  '/arcade':{title:'Token Runner — Karuni Arcade',description:'Play Token Runner, Karuni’s local-only retro arcade break for developers. No credits, prizes, or network requests.'}
 };

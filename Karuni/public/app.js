@@ -14,9 +14,10 @@ for(const link of document.querySelectorAll('.mast nav a')){
 }
 function snippet(model){const body=JSON.stringify({model,messages:[{role:'user',content:'Hello'}],max_tokens:64},null,2);return ['curl '+origin+'/v1/chat/completions \\', '  -H "Authorization: Bearer $KARUNI_API_KEY" \\', '  -H "Content-Type: application/json" \\', "  -d '"+body+"'"].join('\n')}
 import('/connection.js').then(({connection})=>connection(document.querySelector('#docs .side')));
+const showOnLanding=model=>!/saycol/i.test([model.id,model.name,model.family,model.dev].join(' '));
 // Home: catalog + snippet
 async function home(){
- let models=[];try{models=await api('/api/catalog')}catch{}
+ let models=[];try{models=(await api('/api/catalog')).filter(showOnLanding)}catch{}
  const box=$('catalog');box.replaceChildren();
  if(!models.length)empty(box,'No models published yet','Models appear here once they are available on Karuni.');
  else{const head=el('div','trow thead');for(const h of ['Model','Developer','Input / 1M','Output / 1M'])head.append(el('span','',h));box.append(head);
@@ -46,7 +47,7 @@ function wire(){
 }
 // Model families: logos, developer filter, search
 async function showcase(){
- let data=[];try{data=await (await fetch('/showcase.json')).json()}catch{return}
+ let data=[];try{data=(await (await fetch('/showcase.json')).json()).filter(showOnLanding)}catch{return}
  const mono=new Set(['openai','grok','kimi','elevenlabs']),logos=new Map();
  for(const x of data)if(!logos.has(x.dev))logos.set(x.dev,x.logo);
  const mark=(dev,cls)=>{const f=logos.get(dev);if(f){const i=el('img',cls||'');i.src='/brands/'+f+'.svg';i.alt='';i.loading='lazy';if(mono.has(f))i.classList.add('mono');return i}return el('b','',dev.replace(/[^A-Za-z]/g,'').slice(0,2).toUpperCase())};

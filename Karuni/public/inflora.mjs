@@ -1,3 +1,5 @@
+import {animateOffer, watchCampaigns} from './pricing-offer.mjs';
+
 const $ = id => document.getElementById(id);
 const format = new Intl.NumberFormat('id-ID', {maximumFractionDigits: 2});
 const rp = amount => 'Rp' + format.format(amount);
@@ -22,7 +24,7 @@ if (location.pathname === '/') {
     return response.json();
   };
   const tierSelect = $('inflora-price-tier');
-  let campaigns = [], pricing;
+  let campaigns = [], pricing, animation;
   function renderPrices() {
     if (!pricing) return;
     const host = $('inflora-model-prices');
@@ -31,6 +33,7 @@ if (location.pathname === '/') {
     const ratio = Number(tierSelect.value) || 1;
     host.replaceChildren();
     for (const model of pricing.models) {
+      if (/saycol/i.test([model.name, model.id, model.family].join(' '))) continue;
       if ((family && model.family !== family) || ![model.name, model.id].some(x => x.toLowerCase().includes(search))) continue;
       const card = el('article', null, 'promo-card');
       card.append(el('h3', model.name), el('p', model.family + ' · ' + model.modality + ' · ' + model.availability));
@@ -58,6 +61,24 @@ if (location.pathname === '/') {
       const inside = el('div', null, 'inside');
       const max = Math.max(...campaign.packages.map(pct));
       const ticket = el('div', null, 'promo-ticket');
+      const marquee = el('div', null, 'kp-marquee'), track = el('div', null, 'kp-track');
+      const message = campaign.name + ' · Up to ' + format.format(max) + '% extra credit';
+      const duplicate = el('span', message);
+      duplicate.setAttribute('aria-hidden', 'true');
+      track.append(el('span', message), duplicate);
+      marquee.append(track);
+      const counter = el('strong'), meter = el('progress'), pause = el('button');
+      counter.setAttribute('aria-hidden', 'true');
+      meter.setAttribute('aria-hidden', 'true');
+      pause.type = 'button';
+      meter.max = max;
+      const frame = tier => {
+        counter.textContent = '+' + format.format(pct(tier)) + '% · ' + rp(tier.totalIdr) + ' credit';
+        meter.value = pct(tier);
+      };
+      frame(campaign.packages.find(tier => pct(tier) === max));
+      animation.push(animateOffer({host: panel, button: pause, tiers: () => campaign.packages, render: frame}));
+      ticket.append(marquee, counter, meter, pause);
       ticket.append(el('h2', 'Get up to ' + format.format(max) + '% extra AI credits.'), el('p', campaign.description));
       if (campaign.audience === 'first') ticket.append(el('p', 'First deposit only'));
       if (campaign.audience === 'returning') ticket.append(el('p', 'For returning depositors'));
@@ -68,7 +89,7 @@ if (location.pathname === '/') {
         const tick = () => {
           if (!countdown.isConnected) return;
           const mins = Math.ceil((end.getTime() - Date.now()) / 60000);
-          if (mins <= 0) return renderCampaigns();
+          if (mins <= 0) { countdown.textContent = 'Offer ended'; return; }
           countdown.textContent = Math.floor(mins / 60) + 'h ' + (mins % 60) + 'm remaining';
           setTimeout(tick, 1000);
         };
@@ -96,7 +117,13 @@ if (location.pathname === '/') {
     $('inflora-compare').hidden = host.hidden;
     renderPrices();
   }
-  request('promotions').then(data => { campaigns = data; renderCampaigns(); }).catch(() => {});
+  animation = [];
+  watchCampaigns('landing', data => {
+    if (JSON.stringify(data) === JSON.stringify(campaigns)) return;
+    for (const dispose of animation.splice(0)) dispose();
+    campaigns = data;
+    renderCampaigns();
+  });
   request('pricing').then(data => {
     pricing = data;
     for (const family of [...new Set(pricing.models.map(model => model.family))].sort()) option($('inflora-model-family'), family, family);

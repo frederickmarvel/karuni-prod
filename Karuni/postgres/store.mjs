@@ -74,11 +74,19 @@ async function releasePayoutRows(id,paid){for(const row of await all('SELECT ear
 await tx(async()=>{for(const row of await all("SELECT id FROM payout_requests WHERE state IN ('submitted','approved') FOR UPDATE")){await releasePayoutRows(row.id,false);await q("UPDATE payout_requests SET state='canceled',note='Cash withdrawals disabled; funds returned to referral balance',resolved_at=now() WHERE id=$1",row.id)}});
 const createPaymentOrder=({reference,uid,amountIdr,credits,promotionQuoteId,rateMajorPerCredit})=>tx(async()=>{ok(typeof reference==='string'&&reference.length<=96&&num(uid,1)&&num(amountIdr,1,1e12)&&num(credits,1,1e15),400,'Invalid payment order');await paymentLock();await lock(uid);await promotions.reserve(promotionQuoteId,uid,amountIdr,'qris',reference,rateMajorPerCredit);await q('INSERT INTO payment_orders(reference,uid,amount_idr,credits) VALUES($1,$2,$3,$4)',reference,uid,amountIdr,credits);return reference});
 const activatePaymentOrder=({reference,transactionId,qrUrl,status='pending',expiredAt})=>tx(async()=>{const order=await get('SELECT uid,amount_idr,status FROM payment_orders WHERE reference=$1 FOR UPDATE',reference);if(['paid','refunded','expired','cancelled'].includes(order?.status))return false;const result=await q('UPDATE payment_orders SET transaction_id=$1,qr_url=$2,status=$3,expired_at=$4,updated_at=now() WHERE reference=$5',transactionId,qrUrl,status,expiredAt,reference);if(status==='failed')await promotions.release(reference);else await promotions.limitReservation(reference,expiredAt);if(order&&status!=='failed')await marketingEvent(order.uid,'checkout','checkout:'+reference,order.amount_idr);return result});
-const paymentOrders=uid=>all(`SELECT reference,provider,amount_idr AS "amountIdr",invoice_amount_idr AS "invoiceAmountIdr",transaction_id AS "transactionId",qr_url AS "qrUrl",status,expired_at AS "expiredAt",created_at AS "createdAt",pay_currency AS "payCurrency",expected_pay_amount AS "expectedPayAmount",actual_pay_amount AS "actualPayAmount",pay_address AS "payAddress",payin_extra_id AS "payinExtraId",fx_buffer_bps AS "fxBufferBps",fx_charge_idr AS "fxChargeIdr",review_reason AS "reviewReason",credited_at AS "creditedAt" FROM payment_orders WHERE uid=$1
- AND status NOT IN ('failed','expired','cancelled')
- AND (status NOT IN ('pending','waiting') OR expired_at IS NULL OR expired_at>$2)
- ORDER BY created_at DESC LIMIT 20`,uid,Math.floor(Date.now()/1000));
-const pendingPaymentOrders=()=>all("SELECT reference,uid,amount_idr AS \"amountIdr\",transaction_id AS \"transactionId\",expired_at AS \"expiredAt\",created_at AS \"createdAt\" FROM payment_orders WHERE status='pending' ORDER BY created_at LIMIT 100");
+const paymentOrders=uid=>all(`SELECT payment_orders.reference,provider,payment_orders.amount_idr AS "amountIdr",invoice_amount_idr AS "invoiceAmountIdr",transaction_id AS "transactionId",qr_url AS "qrUrl",payment_orders.status,payment_orders.expired_at AS "expiredAt",payment_orders.created_at AS "createdAt",pay_currency AS "payCurrency",expected_pay_amount AS "expectedPayAmount",actual_pay_amount AS "actualPayAmount",pay_address AS "payAddress",payin_extra_id AS "payinExtraId",fx_buffer_bps AS "fxBufferBps",fx_charge_idr AS "fxChargeIdr",review_reason AS "reviewReason",credited_at AS "creditedAt",
+ CASE WHEN redemption.reversed_at IS NULL AND (redemption.quote_id IS NOT NULL
+   OR payment_orders.status IN ('pending','waiting','confirming','confirmed','sending')) THEN promo.bonus_idr END AS "bonusIdr",
+ revision.config->>'name' AS "campaignName"
+ FROM payment_orders
+ LEFT JOIN promotion_quotes promo ON promo.reference=payment_orders.reference AND promo.promotion_id IS NOT NULL
+ LEFT JOIN promotion_redemptions redemption ON redemption.quote_id=promo.id
+ LEFT JOIN promotion_revisions revision ON revision.promotion_id=promo.promotion_id AND revision.version=promo.version
+ WHERE payment_orders.uid=$1
+ AND payment_orders.status NOT IN ('failed','expired','cancelled')
+ AND (payment_orders.status NOT IN ('pending','waiting') OR payment_orders.expired_at IS NULL OR payment_orders.expired_at>$2)
+ ORDER BY payment_orders.created_at DESC LIMIT 20`,uid,Math.floor(Date.now()/1000));
+const pendingPaymentOrders=()=>all("SELECT reference,uid,amount_idr AS \"amountIdr\",transaction_id AS \"transactionId\",payment_orders.expired_at AS \"expiredAt\",created_at AS \"createdAt\" FROM payment_orders WHERE status='pending' ORDER BY created_at LIMIT 100");
 const settlePayment = ({reference,transactionId,amountIdr,status,rateBps,rateMajorPerCredit='1'}) => tx(async () => {
   await paymentLock();
   const order = await get("SELECT * FROM payment_orders WHERE reference=$1 AND provider='belibayar' FOR UPDATE", reference);

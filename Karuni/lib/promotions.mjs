@@ -9,7 +9,7 @@ export const seed = {
   starts: null, ends: null, priority: 0, match: 'exact', cap: 200000,
   minimum: null, maximum: null, perUser: null, totalLimit: null, budget: null, creditExpiryDays: null,
   audience: 'all', selectedUsers: [], methods: ['qris', 'crypto'],
-  referralCompatible: false, visible: true, landing: true, topup: true,
+  referralCompatible: false, visible: true, landing: true, pricing: true, topup: true,
   tiers: [[10000, 100], [25000, 300], [50000, 500], [100000, 1000],
     [250000, 1200], [500000, 1500], [1000000, 2000]]
     .map(([amount, bps]) => ({ amount, bps, fixed: null, featured: false }))
@@ -20,6 +20,7 @@ export function configuration(input) {
   const c = Object.fromEntries(Object.keys(seed).map(key => [key, input[key] ?? (seed[key] === null ? null : undefined)]));
   require(typeof c.name === 'string' && c.name.trim() && c.name.length <= 80 &&
     typeof c.code === 'string' && /^[A-Z][A-Z0-9_]{1,59}$/.test(c.code), 'Invalid campaign name or code');
+  c.pricing = input.pricing ?? input.landing;
   c.currency = input.currency ?? 'IDR';
   require(c.type === 'TOPUP_BONUS', 'Only top-up bonuses can be published');
   require(c.currency === 'IDR', 'Campaign currency must be IDR');
@@ -44,7 +45,7 @@ export function configuration(input) {
     c.selectedUsers.every(id => integer(id, 1, Number.MAX_SAFE_INTEGER)) &&
     (c.audience !== 'selected' || c.selectedUsers.length), 'Invalid audience');
   require(Array.isArray(c.methods) && c.methods.length && c.methods.every(method => ['qris', 'crypto'].includes(method)), 'Invalid payment methods');
-  for (const key of ['visible', 'landing', 'topup', 'referralCompatible']) {
+  for (const key of ['visible', 'landing', 'pricing', 'topup', 'referralCompatible']) {
     require(typeof c[key] === 'boolean', 'Invalid campaign options');
   }
   require(Array.isArray(c.tiers) && c.tiers.length > 0 && c.tiers.length <= 50, 'Enter between 1 and 50 tiers');
@@ -93,13 +94,19 @@ export function publicCampaign(row) {
 
 export function simulate(c, assumptions = {}) {
   const {hppBps = 291, feeBps = 100, fixedFee = 0, utilizationBps = 10000,
-    targetBps = 3000, additionalCosts = 0} = assumptions;
+    targetBps = 3000, additionalCosts = 0, tokenCostIdrPerMillion = null, tokensPer100kCredit = 1000000} = assumptions;
   require([hppBps, feeBps, utilizationBps, targetBps].every(x => integer(x, 0, 10000)) &&
     [fixedFee, additionalCosts].every(x => integer(x, 0, 1e8)), 'Invalid simulation assumptions');
+  require(tokenCostIdrPerMillion === null || integer(tokenCostIdrPerMillion, 0, 1e8),
+    'Invalid cost per million tokens');
+  require(integer(tokensPer100kCredit, 0, 1e12), 'Invalid expected token usage');
   const round = (n, d) => Number((n + d / 2n) / d);
   return c.tiers.map(({amount}) => {
     const bonusIdr = benefit(c, amount)?.bonusIdr ?? 0;
-    const hpp = round(BigInt(amount + bonusIdr) * BigInt(hppBps) * BigInt(utilizationBps), 100000000n);
+    const expectedCredit = BigInt(amount + bonusIdr) * BigInt(utilizationBps);
+    const hpp = tokenCostIdrPerMillion === null
+      ? round(expectedCredit * BigInt(hppBps), 100000000n)
+      : round(expectedCredit * BigInt(tokenCostIdrPerMillion) * BigInt(tokensPer100kCredit), 1000000000000000n);
     const fee = round(BigInt(amount) * BigInt(feeBps), 10000n) + fixedFee;
     const contribution = amount - hpp - fee - additionalCosts;
     return {amount, bonusIdr, hpp, fee, contribution, margin: 100 * contribution / amount,
