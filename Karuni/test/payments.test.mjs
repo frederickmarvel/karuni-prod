@@ -65,3 +65,23 @@ test('crypto settlement credits wallet and referral exactly once',()=>{
  const dir=mkdtempSync(join(tmpdir(),'karuni-payments-')),db=join(dir,'test.sqlite'),s=store(db);
  try{const inviter=s.user('pay-inviter@example.invalid','password');s.setReferralAgent(inviter,true,1000);const code=s.referralState(inviter).code,uid=s.user('payer@example.invalid','password','customer',code),stranger=s.user('stranger@example.invalid','password'),reference='krc_0123456789abcdef0123456789abcdef';s.createCryptoPaymentOrder({reference,uid,amountIdr:100000,credits:100000000000,invoiceAmountIdr:103093,fxBufferBps:300,fxChargeIdr:3093,payCurrency:'usdttrc20',expectedPayAmount:'6.25',rateSnapshot:{source:'test'},clientKey:'abcdefghijklmnop'});assert.equal(s.cryptoPayment(reference,stranger),undefined);s.activateCryptoPayment({reference,paymentId:'np_123',payAddress:'T-address',payinExtraId:null,status:'waiting',expiredAt:2000000000,expectedPayAmount:'6.25'});const payment={paymentId:'np_123',actuallyPaid:'6.25',outcomeAmount:'6.20',outcomeCurrency:'usdttrc20'};assert.equal(s.settleCryptoPayment({reference,payment,status:'finished',credit:true}).applied,true);assert.equal(s.settleCryptoPayment({reference,payment,status:'finished',credit:true}).applied,false);assert.equal(s.account(uid).balance,100000000000);assert.equal(s.account(inviter).balance,10000000000);assert.equal(s.paymentOrders(uid)[0].provider,'nowpayments');}finally{s.close();rmSync(dir,{recursive:true,force:true})}
 });
+
+test('top-up history excludes failed and expired invoices before applying the history limit',()=>{
+ const s=store(':memory:');
+ try{
+  const uid=s.user('invoice-history@example.invalid','password');
+  const now=Math.floor(Date.now()/1000);
+  function invoice(reference,status,expiredAt){
+   s.createPaymentOrder({reference,uid,amountIdr:10000,credits:10000000000});
+   s.activatePaymentOrder({reference,transactionId:reference,qrUrl:null,status,expiredAt});
+  }
+  invoice('payable','pending',now+3600);
+  invoice('deadline-passed','pending',now-1);
+  invoice('expired','expired',null);
+  invoice('cancelled','cancelled',null);
+  for(let i=0;i<20;i++)invoice('failed-'+i,'failed',null);
+  invoice('paid','pending',now-1);
+  s.settlePayment({reference:'paid',transactionId:'paid',amountIdr:10000,status:'paid',rateBps:0});
+  assert.deepEqual(s.paymentOrders(uid).map(order=>order.reference).sort(),['paid','payable']);
+ }finally{s.close()}
+});

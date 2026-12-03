@@ -26,7 +26,7 @@ async function home(){
 }
 async function account(){
  let a;try{a=await api('/api/account')}catch{$('login').hidden=false;$('account').hidden=true;$('admin').hidden=true;return}
- if(path==='/dashboard'){await (await import('/workspace.js?v=7')).mount(a);return}
+ if(path==='/dashboard'){await (await import('/workspace.js?v=8')).mount(a);return}
  $('login').hidden=true;$('account').hidden=false;text('console-title','Dashboard');
  text('balance',`${a.email} · Available Balance: ${fmt.format(a.balance/1e6)} credits`);$('admin-link').hidden=!['admin','master'].includes(a.role);
  list($('keys'),a.keys,['No API keys yet','Create your first key to get started.'],(r,k)=>{r.append(el('span','',`${k.name}`),el('small','',`${k.prefix}… · ${k.active?'active':'revoked'}`));if(k.active){const b=el('button','btn ghost','Revoke');b.type='button';b.onclick=safe(async()=>{await api('/api/revoke',{id:k.id});await account()});r.append(b)}});

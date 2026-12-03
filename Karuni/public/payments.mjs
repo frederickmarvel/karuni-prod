@@ -2,6 +2,10 @@ const text=(tag,value,cls)=>{const node=document.createElement(tag);node.textCon
 const rupiah=value=>'Rp '+Number(value).toLocaleString('en-US',{maximumFractionDigits:0});
 const statusText={creating:'Creating payment…',pending:'Waiting for QRIS payment.',waiting:'Waiting for cryptocurrency payment.',confirming:'Payment detected. Waiting for network confirmations.',confirmed:'Blockchain confirmations complete. Settlement is processing.',sending:'Settlement is being sent to the merchant wallet.',finished:'Payment verified and wallet credited.',paid:'Payment verified and wallet credited.',partially_paid:'Underpaid. This payment requires review.',review:'Payment received with an exception and queued for review.',expired:'Invoice expired. Late transfers require review.',failed:'Payment failed. No wallet credit was issued.',refunded:'Provider reports this payment as refunded.',cancelled:'Invoice cancelled.'};
 
+const awaitingPayment=order=>order.status==='pending'||order.status==='waiting';
+const visibleOrder=order=>!['failed','expired','cancelled'].includes(order.status)
+ && !(awaitingPayment(order)&&order.expiredAt!=null&&Number(order.expiredAt)*1000<=Date.now());
+
 async function cryptoRequest(path,data,idempotencyKey){const response=await fetch('/api/'+path,{method:data===undefined?'GET':'POST',headers:data===undefined?{}:{'Content-Type':'application/json',...(idempotencyKey?{'Idempotency-Key':idempotencyKey}:{})},body:data===undefined?undefined:JSON.stringify(data)}),result=await response.json().catch(()=>({}));if(!response.ok)throw Error(result.error?.message||'Payment request failed');return result}
 const randomKey=()=>{const bytes=crypto.getRandomValues(new Uint8Array(24));return btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')};
 
@@ -11,7 +15,8 @@ export async function renderPayments({host,api,make,btn,fmt,checkout}){
  const amounts=[...new Set([...packages.qris,...packages.crypto].map(tier=>tier.amount)
   .concat(10000,25000,50000,100000,250000,500000,1000000))].sort((a,b)=>a-b);
  const selected=Number(new URLSearchParams(location.search).get('deposit'));
- const draft={method:'qris',activeReference:checkout.orders.find(x=>x.status==='pending')?.reference||null,orders:checkout.orders,quote:null,quoteTimer:null,idempotencyKey:null};
+ const draft={method:'qris',activeReference:null,orders:checkout.orders.filter(visibleOrder),quote:null,quoteTimer:null,idempotencyKey:null};
+ let ordersRevision=0;
  const grid=text('div',null,'topup-grid'),formCard=text('section',null,'topup-card pay-config'),terminal=text('section',null,'topup-card pay-terminal'),historyHost=text('div',null,'pay-history');
  formCard.append(text('h2','Top up credits'),text('p','Your Karuni balance and all usage billing remain in IDR. QRIS is selected by default.'));
  const form=document.createElement('form');form.className='pay-form';
@@ -82,10 +87,51 @@ if(draft.method==='crypto'){if(draft.quote){summary.append(summaryRow('FX protec
    draft.promotion=promotion;renderSummary();throw Error('Review your updated bonus and submit again.');
   }
   const promotionQuoteId=promotion?.id;
-  let order;if(draft.method==='crypto'){draft.idempotencyKey=draft.idempotencyKey||randomKey();order=await cryptoRequest('checkout/crypto',{amount:value,payCurrency:network.value,promotionQuoteId},draft.idempotencyKey);draft.activeReference=order.reference;draft.orders=[order,...draft.orders.filter(x=>x.reference!==order.reference)]}else{order=await api('checkout',{amount:value,promotionQuoteId});draft.activeReference=order.reference;draft.orders=[{...order,provider:'belibayar',status:order.status||'pending',createdAt:new Date().toISOString()},...draft.orders.filter(x=>x.reference!==order.reference)]}window.KaruniTracking?.flush?.();notice.textContent='Invoice created.';draft.promotion=null;draft.idempotencyKey=null;renderTerminal(order);renderHistory()}catch(error){notice.textContent=error.message;draft.promotion=null}finally{submit.disabled=false}});
- function renderTerminal(order){terminal.replaceChildren(text('h2','Payment terminal'));if(!order){terminal.append(text('p','No active invoice. Choose an amount and payment method.'));return}const cryptoPay=order.provider==='nowpayments';if(cryptoPay&&order.paymentQr){const image=document.createElement('img');image.src=order.paymentQr;image.alt='Payment address QR code';image.className='payment-qr';terminal.append(text('strong',order.expectedPayAmount+' '+String(order.payCurrency).toUpperCase()),image);const address=text('code',order.payAddress,'pay-address');terminal.append(address,btn('Copy payment address',async()=>{await navigator.clipboard.writeText(order.payAddress)}));if(order.payinExtraId)terminal.append(text('p','Memo / extra ID: '+order.payinExtraId));terminal.append(text('p','Send only the displayed asset on the selected network. Confirmation time depends on the blockchain.','pay-warning'))}else if(!cryptoPay&&order.qrUrl){const image=document.createElement('img');image.src=order.qrUrl;image.alt='QRIS payment code for '+rupiah(order.amountIdr);image.className='payment-qr';terminal.append(text('strong',rupiah(order.amountIdr)),image)}const state=text('output',statusText[order.status]||String(order.status),'pay-state');state.dataset.state=order.status;terminal.append(state);if(order.expiredAt){const countdown=text('span','','pay-countdown');countdown.dataset.expiry=order.expiredAt;terminal.append(countdown);updateCountdown(countdown)}}
+  let order;
+  if(method==='crypto'){
+   draft.idempotencyKey=draft.idempotencyKey||randomKey();
+   order=await cryptoRequest('checkout/crypto',{amount:value,payCurrency:currency,promotionQuoteId},draft.idempotencyKey);
+  }else{
+   const result=await api('checkout',{amount:value,promotionQuoteId});
+   order={...result,provider:'belibayar',status:result.status||'pending',createdAt:new Date().toISOString()};
+  }
+  ordersRevision++;
+  draft.activeReference=order.reference;
+  draft.orders=[order,...draft.orders.filter(x=>x.reference!==order.reference)];
+  window.KaruniTracking?.flush?.();
+  notice.textContent=visibleOrder(order)?'Invoice created.':statusText[awaitingPayment(order)?'expired':order.status];
+  draft.promotion=null;
+  draft.idempotencyKey=null;
+  await renderOrders();
+ }catch(error){notice.textContent=error.message;draft.promotion=null}finally{submit.disabled=false}});
+ function renderTerminal(order){terminal.replaceChildren(text('h2','Payment terminal'));if(!order){terminal.append(text('p','No active invoice. Choose an amount and payment method.'));return}const cryptoPay=order.provider==='nowpayments';if(awaitingPayment(order)&&cryptoPay&&order.paymentQr){const image=document.createElement('img');image.src=order.paymentQr;image.alt='Payment address QR code';image.className='payment-qr';terminal.append(text('strong',order.expectedPayAmount+' '+String(order.payCurrency).toUpperCase()),image);const address=text('code',order.payAddress,'pay-address');terminal.append(address,btn('Copy payment address',async()=>{await navigator.clipboard.writeText(order.payAddress)}));if(order.payinExtraId)terminal.append(text('p','Memo / extra ID: '+order.payinExtraId));terminal.append(text('p','Send only the displayed asset on the selected network. Confirmation time depends on the blockchain.','pay-warning'))}else if(awaitingPayment(order)&&!cryptoPay&&order.qrUrl){const image=document.createElement('img');image.src=order.qrUrl;image.alt='QRIS payment code for '+rupiah(order.amountIdr);image.className='payment-qr';terminal.append(text('strong',rupiah(order.amountIdr)),image)}const state=text('output',statusText[order.status]||String(order.status),'pay-state');state.dataset.state=order.status;terminal.append(state);if(awaitingPayment(order)&&order.expiredAt){const countdown=text('span','','pay-countdown');countdown.dataset.expiry=order.expiredAt;terminal.append(countdown);updateCountdown(countdown)}}
  function updateCountdown(node){const seconds=Math.max(0,Number(node.dataset.expiry)-Math.floor(Date.now()/1000));node.textContent=seconds?'Expires in '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):'Invoice expired'}
  function renderHistory(){historyHost.replaceChildren();if(!draft.orders.length){historyHost.append(text('p','No top-ups yet.'));return}for(const order of draft.orders){const row=text('article');for(const [label,value] of [['Created',new Date(order.createdAt||Date.now()).toLocaleString()],['Method',order.provider==='nowpayments'?String(order.payCurrency||'Crypto').toUpperCase():'QRIS'],['Credit',rupiah(order.amountIdr)],['Status',order.status]]){const cell=text('div');cell.append(text('small',label),text('b',value));row.append(cell)}historyHost.append(row)}}
- async function refresh(){const next=await api('checkout');draft.orders=next.orders;if(draft.activeReference?.startsWith('krc_')){const active=await cryptoRequest('checkout/crypto/'+encodeURIComponent(draft.activeReference)).catch(()=>null);if(active){draft.orders=[active,...draft.orders.filter(x=>x.reference!==active.reference)];renderTerminal(active)}}else{const active=draft.orders.find(x=>x.reference===draft.activeReference)||draft.orders[0];renderTerminal(active)}window.KaruniTracking?.flush?.();renderHistory();for(const node of terminal.querySelectorAll('[data-expiry]'))updateCountdown(node)}
- changed();const active=draft.orders.find(x=>x.reference===draft.activeReference)||draft.orders[0];renderTerminal(active);renderHistory();return refresh;
+ async function renderOrders(){
+  const revision=ordersRevision;
+  draft.orders=draft.orders.filter(visibleOrder);
+  let active=draft.orders.find(order=>order.reference===draft.activeReference)||draft.orders.find(awaitingPayment);
+  if(active?.provider==='nowpayments'&&awaitingPayment(active)&&!active.paymentQr){
+   const reference=active.reference;
+   const details=await cryptoRequest('checkout/crypto/'+encodeURIComponent(reference)).catch(()=>null);
+   if(revision!==ordersRevision)return;
+   draft.orders=draft.orders.map(order=>order.reference===reference&&details?details:order).filter(visibleOrder);
+   active=draft.orders.find(order=>order.reference===reference)||draft.orders.find(awaitingPayment);
+  }
+  draft.activeReference=active?.reference||null;
+  renderTerminal(active);
+  renderHistory();
+ }
+ async function refresh(){
+  const revision=ordersRevision;
+  const next=await api('checkout');
+  if(revision!==ordersRevision)return;
+  ordersRevision++;
+  draft.orders=next.orders;
+  await renderOrders();
+  window.KaruniTracking?.flush?.();
+ }
+ changed();
+ await renderOrders();
+ return refresh;
 }
